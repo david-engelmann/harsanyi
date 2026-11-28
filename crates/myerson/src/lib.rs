@@ -1,0 +1,879 @@
+#![forbid(unsafe_code)]
+//! Counterfactual DAG Shapley credit assignment (Myerson 1977 / Gilles–Owen–van den Brink
+//! conjunctive permission games), exact Harsanyi dividend Möbius inversion on ancestor-closed
+//! coalitions, 2nd-order Shapley–Taylor synergy/redundancy matrices, and deadweight agent pruning.
+//!
+//! # Quickstart
+//!
+//! ```rust
+//! use myerson::{AgentNode, AttributionEngine, CoalitionObservation};
+//!
+//! let nodes = vec![
+//!     AgentNode::new("planner", 1.0, vec![]).unwrap(),
+//!     AgentNode::new("retriever_a", 2.5, vec!["planner".into()]).unwrap(),
+//!     AgentNode::new("retriever_clone", 2.5, vec!["planner".into()]).unwrap(),
+//!     AgentNode::new("formatter_noop", 1.8, vec!["retriever_a".into()]).unwrap(),
+//! ];
+//! let engine = AttributionEngine::new(nodes).unwrap();
+//! let obs = vec![
+//!     CoalitionObservation::new(vec![], 0.0).unwrap(),
+//!     CoalitionObservation::new(vec!["planner".into()], 10.0).unwrap(),
+//!     CoalitionObservation::new(vec!["planner".into(), "retriever_a".into()], 50.0).unwrap(),
+//!     CoalitionObservation::new(vec!["planner".into(), "retriever_clone".into()], 50.0).unwrap(),
+//!     CoalitionObservation::new(
+//!         vec!["planner".into(), "retriever_a".into(), "retriever_clone".into()],
+//!         51.0,
+//!     ).unwrap(),
+//!     CoalitionObservation::new(
+//!         vec!["planner".into(), "retriever_a".into(), "formatter_noop".into()],
+//!         50.0,
+//!     ).unwrap(),
+//!     CoalitionObservation::new(
+//!         vec![
+//!             "planner".into(),
+//!             "retriever_a".into(),
+//!             "retriever_clone".into(),
+//!             "formatter_noop".into(),
+//!         ],
+//!         51.0,
+//!     ).unwrap(),
+//! ];
+//! let report = engine.attribute_and_prune(&obs).unwrap();
+//! assert_eq!(report.optimal_coalition, vec!["planner", "retriever_a"]);
+//! ```
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+const SNAP_MYERSON: &[u8; 4] = b"MY01";
+const MAX_EXACT_NODES: usize = 20;
+const TIE_EPS: f64 = 1e-12;
+
+/// Typed errors returned by `myerson` constructors, attribution solvers, and pruners.
+#[derive(Debug, Clone, PartialEq, Error)]
+pub enum MyersonError {
+    #[error("pipeline requires at least one agent node")]
+    EmptyNodes,
+    #[error("exact lattice attribution supports at most {MAX_EXACT_NODES} nodes (got {0}); use antithetic MC for larger graphs")]
+    TooManyNodesForExact(usize),
+    #[error("agent node id must be non-empty")]
+    EmptyNodeId,
+    #[error("duplicate agent node id: '{0}'")]
+    DuplicateNodeId(String),
+    #[error("unknown agent node id: '{0}'")]
+    UnknownNodeId(String),
+    #[error("unknown dependency '{dep}' on node '{node}'")]
+    UnknownDependency { node: String, dep: String },
+    #[error("pipeline dependency graph contains a cycle involving '{0}'")]
+    CyclicGraph(String),
+    #[error("invalid cost for node '{id}': {value} (must be finite and >= 0)")]
+    InvalidCost { id: String, value: f64 },
+    #[error("invalid coalition value: {0} (must be finite)")]
+    InvalidCoalitionValue(f64),
+    #[error("coalition {0:?} is not ancestor-closed under DAG dependencies")]
+    CoalitionNotAncestorClosed(Vec<String>),
+    #[error("duplicate coalition observation for {0:?}")]
+    DuplicateCoalitionObservation(Vec<String>),
+    #[error("missing feasible ancestor-closed coalition observation for {0:?}")]
+    MissingCoalitionObservation(Vec<String>),
+    #[error("num_permutations must be >= 1 (got {0})")]
+    InvalidPermutationCount(usize),
+    #[error("corrupted binary state snapshot: {0}")]
+    CorruptedSnapshot(&'static str),
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+struct NeumaierSum {
+    sum: f64,
+    comp: f64,
+}
+
+impl NeumaierSum {
+    #[inline]
+    fn add(&mut self, value: f64) {
+        let t = self.sum + value;
+        if self.sum.abs() >= value.abs() {
+            self.comp += (self.sum - t) + value;
+        } else {
+            self.comp += (value - t) + self.sum;
+        }
+        self.sum = t;
+    }
+
+    #[inline]
+    fn total(self) -> f64 {
+        self.sum + self.comp
+    }
+}
+
+/// Agent or tool node in an execution pipeline DAG $G = (V, E)$.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AgentNode {
+    pub id: String,
+    pub cost: f64,
+    pub dependencies: Vec<String>,
+}
+
+impl AgentNode {
+    /// Construct and validate an [`AgentNode`].
+    pub fn new(
+        id: impl Into<String>,
+        cost: f64,
+        dependencies: Vec<String>,
+    ) -> Result<Self, MyersonError> {
+        let id = id.into();
+        if id.trim().is_empty() {
+            return Err(MyersonError::EmptyNodeId);
+        }
+        if !cost.is_finite() || cost < 0.0 {
+            return Err(MyersonError::InvalidCost { id, value: cost });
+        }
+        Ok(Self {
+            id,
+            cost,
+            dependencies,
+        })
+    }
+}
+
+/// Characteristic value $v(C)$ observed for an ancestor-closed sub-pipeline $C \in \mathcal{D}(G)$.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CoalitionObservation {
+    pub members: Vec<String>,
+    pub value: f64,
+}
+
+impl CoalitionObservation {
+    pub fn new(members: Vec<String>, value: f64) -> Result<Self, MyersonError> {
+        if !value.is_finite() {
+            return Err(MyersonError::InvalidCoalitionValue(value));
+        }
+        Ok(Self { members, value })
+    }
+}
+
+/// Pairwise Shapley–Taylor 2nd-order interaction entry (`> 0` synergy, `< 0` redundancy).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PairwiseInteraction {
+    pub agent_a: String,
+    pub agent_b: String,
+    pub interaction: f64,
+}
+
+/// Full Myerson-DAG attribution, synergy/redundancy decomposition, and deadweight pruning report.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AttributionReport {
+    /// Exact Myerson-DAG Shapley values $\phi_i(v^G)$ summing to $v(V) - v(\emptyset)$.
+    pub shapley_values: BTreeMap<String, f64>,
+    /// Cost-adjusted Shapley surplus $\phi_i(v^G) - c_i$.
+    pub net_contributions: BTreeMap<String, f64>,
+    /// Normalized positive budget/Karma share weights $\max(\phi_i, 0) / \sum_j \max(\phi_j, 0)$.
+    pub karma_shares: BTreeMap<String, f64>,
+    /// 2nd-order Shapley–Taylor interactions sorted by `|interaction|` descending.
+    pub interactions: Vec<PairwiseInteraction>,
+    /// Agents whose individual Shapley value fails to cover their execution cost ($\phi_i < c_i$).
+    pub marginal_deadweight_ids: Vec<String>,
+    /// Exact net-welfare-maximizing ancestor-closed sub-pipeline $C^* = \arg\max_C (v(C) - \sum_{i \in C} c_i)$.
+    pub optimal_coalition: Vec<String>,
+    /// Agents pruned when moving from full pipeline $V$ to $C^*$.
+    pub pruned_ids: Vec<String>,
+    pub full_gross_value: f64,
+    pub full_total_cost: f64,
+    pub full_net_welfare: f64,
+    pub optimal_gross_value: f64,
+    pub optimal_total_cost: f64,
+    pub optimal_net_welfare: f64,
+    /// Maximum sub-coalitional blocking excess `max_{C in D(G)} ((v(C) - v(empty)) - sum_{i in C} phi_i)` (`<= 0` iff Shapley lies in the Core!).
+    pub max_core_excess: f64,
+}
+
+/// Monte Carlo Shapley estimate with empirical standard errors from antithetic `SplitMix64` permutations.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MonteCarloReport {
+    pub shapley_estimates: BTreeMap<String, f64>,
+    pub standard_errors: BTreeMap<String, f64>,
+    pub net_contributions: BTreeMap<String, f64>,
+    pub permutations_evaluated: usize,
+}
+
+/// DAG-restricted cooperative game attribution & deadweight pruning engine.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AttributionEngine {
+    nodes: Vec<AgentNode>,
+    node_index: BTreeMap<String, usize>,
+    topo_order: Vec<usize>,
+    /// Bitmask of strict + reflexive ancestors for each node `i` (when `n <= 63`).
+    ancestor_masks: Vec<u64>,
+}
+
+impl AttributionEngine {
+    /// Construct and validate an [`AttributionEngine`] over a pipeline DAG.
+    pub fn new(nodes: Vec<AgentNode>) -> Result<Self, MyersonError> {
+        if nodes.is_empty() {
+            return Err(MyersonError::EmptyNodes);
+        }
+        if nodes.len() > 63 {
+            return Err(MyersonError::TooManyNodesForExact(nodes.len()));
+        }
+
+        let mut node_index = BTreeMap::new();
+        for (i, node) in nodes.iter().enumerate() {
+            AgentNode::new(&node.id, node.cost, vec![])?;
+            if node_index.insert(node.id.clone(), i).is_some() {
+                return Err(MyersonError::DuplicateNodeId(node.id.clone()));
+            }
+        }
+
+        let n = nodes.len();
+        let mut deps_idx = vec![Vec::new(); n];
+        for (i, node) in nodes.iter().enumerate() {
+            for dep in &node.dependencies {
+                let Some(&d) = node_index.get(dep) else {
+                    return Err(MyersonError::UnknownDependency {
+                        node: node.id.clone(),
+                        dep: dep.clone(),
+                    });
+                };
+                if d == i {
+                    return Err(MyersonError::CyclicGraph(node.id.clone()));
+                }
+                if !deps_idx[i].contains(&d) {
+                    deps_idx[i].push(d);
+                }
+            }
+        }
+
+        let mut color = vec![0u8; n];
+        let mut topo_order = Vec::with_capacity(n);
+        for u in 0..n {
+            if color[u] == 0 {
+                Self::dfs_topo(u, &deps_idx, &nodes, &mut color, &mut topo_order)?;
+            }
+        }
+
+        let mut ancestor_masks = vec![0u64; n];
+        for &u in &topo_order {
+            let mut m = 1u64 << u;
+            for &d in &deps_idx[u] {
+                m |= ancestor_masks[d];
+            }
+            ancestor_masks[u] = m;
+        }
+
+        Ok(Self {
+            nodes,
+            node_index,
+            topo_order,
+            ancestor_masks,
+        })
+    }
+
+    fn dfs_topo(
+        u: usize,
+        deps: &[Vec<usize>],
+        nodes: &[AgentNode],
+        color: &mut [u8],
+        topo: &mut Vec<usize>,
+    ) -> Result<(), MyersonError> {
+        color[u] = 1;
+        for &d in &deps[u] {
+            if color[d] == 1 {
+                return Err(MyersonError::CyclicGraph(nodes[u].id.clone()));
+            }
+            if color[d] == 0 {
+                Self::dfs_topo(d, deps, nodes, color, topo)?;
+            }
+        }
+        color[u] = 2;
+        topo.push(u);
+        Ok(())
+    }
+
+    #[must_use]
+    pub fn nodes(&self) -> &[AgentNode] {
+        &self.nodes
+    }
+
+    #[inline]
+    fn is_mask_closed(&self, mask: u64) -> bool {
+        let mut m = mask;
+        while m != 0 {
+            let i = m.trailing_zeros() as usize;
+            if (self.ancestor_masks[i] & mask) != self.ancestor_masks[i] {
+                return false;
+            }
+            m &= m - 1;
+        }
+        true
+    }
+
+    /// Compute the maximal ancestor-closed executable subset $\sigma(S) \subseteq S$ for arbitrary $S$.
+    pub fn effective_coalition(&self, coalition: &[String]) -> Result<Vec<String>, MyersonError> {
+        let mut mask = 0u64;
+        for id in coalition {
+            let Some(&idx) = self.node_index.get(id) else {
+                return Err(MyersonError::UnknownNodeId(id.clone()));
+            };
+            mask |= 1u64 << idx;
+        }
+        let eff_mask = self.effective_mask(mask);
+        Ok(self.mask_to_ids(eff_mask))
+    }
+
+    #[inline]
+    fn effective_mask(&self, mask: u64) -> u64 {
+        let mut active = 0u64;
+        for &u in &self.topo_order {
+            let bit = 1u64 << u;
+            if (mask & bit) != 0
+                && (self.ancestor_masks[u] & !bit & active) == (self.ancestor_masks[u] & !bit)
+            {
+                active |= bit;
+            }
+        }
+        active
+    }
+
+    fn mask_to_ids(&self, mask: u64) -> Vec<String> {
+        let mut out = Vec::new();
+        for (i, node) in self.nodes.iter().enumerate() {
+            if (mask & (1u64 << i)) != 0 {
+                out.push(node.id.clone());
+            }
+        }
+        out
+    }
+
+    /// Enumerate all ancestor-closed coalitions $\mathcal{D}(G)$ via backtracking over topological order
+    /// (visits ONLY valid ideals without scanning $2^N$ infeasible subsets!).
+    pub fn feasible_coalitions(&self) -> Result<Vec<Vec<String>>, MyersonError> {
+        let masks = self.enumerate_closed_masks()?;
+        Ok(masks.into_iter().map(|m| self.mask_to_ids(m)).collect())
+    }
+
+    fn enumerate_closed_masks(&self) -> Result<Vec<u64>, MyersonError> {
+        let n = self.nodes.len();
+        if n > MAX_EXACT_NODES {
+            return Err(MyersonError::TooManyNodesForExact(n));
+        }
+        let mut ideals = Vec::new();
+        self.backtrack_ideals(0, 0u64, &mut ideals);
+        ideals.sort_by_key(|m| (m.count_ones(), *m));
+        Ok(ideals)
+    }
+
+    fn backtrack_ideals(&self, pos: usize, current_mask: u64, out: &mut Vec<u64>) {
+        if pos == self.topo_order.len() {
+            out.push(current_mask);
+            return;
+        }
+        let u = self.topo_order[pos];
+        // Branch 1: exclude u
+        self.backtrack_ideals(pos + 1, current_mask, out);
+        // Branch 2: include u iff all strict ancestors of u are already in current_mask
+        let strict_anc = self.ancestor_masks[u] & !(1u64 << u);
+        if (current_mask & strict_anc) == strict_anc {
+            self.backtrack_ideals(pos + 1, current_mask | (1u64 << u), out);
+        }
+    }
+
+    fn parse_observations(
+        &self,
+        observations: &[CoalitionObservation],
+        ideals: &[u64],
+    ) -> Result<Vec<f64>, MyersonError> {
+        let mut mask_to_pos = BTreeMap::new();
+        for (pos, &m) in ideals.iter().enumerate() {
+            mask_to_pos.insert(m, pos);
+        }
+
+        let mut values: Vec<Option<f64>> = vec![None; ideals.len()];
+        for obs in observations {
+            if !obs.value.is_finite() {
+                return Err(MyersonError::InvalidCoalitionValue(obs.value));
+            }
+            let mut m = 0u64;
+            for id in &obs.members {
+                let Some(&idx) = self.node_index.get(id) else {
+                    return Err(MyersonError::UnknownNodeId(id.clone()));
+                };
+                m |= 1u64 << idx;
+            }
+            if !self.is_mask_closed(m) {
+                return Err(MyersonError::CoalitionNotAncestorClosed(
+                    obs.members.clone(),
+                ));
+            }
+            let pos = mask_to_pos[&m];
+            if values[pos].is_some() {
+                return Err(MyersonError::DuplicateCoalitionObservation(
+                    self.mask_to_ids(m),
+                ));
+            }
+            values[pos] = Some(obs.value);
+        }
+
+        let mut out = Vec::with_capacity(ideals.len());
+        for (pos, opt_v) in values.into_iter().enumerate() {
+            match opt_v {
+                Some(v) => out.push(v),
+                None => {
+                    return Err(MyersonError::MissingCoalitionObservation(
+                        self.mask_to_ids(ideals[pos]),
+                    ));
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// Compute exact Myerson-DAG Shapley attribution, 2nd-order Shapley–Taylor interactions,
+    /// core stability excess, and optimal ancestor-closed deadweight pruning.
+    pub fn attribute_and_prune(
+        &self,
+        observations: &[CoalitionObservation],
+    ) -> Result<AttributionReport, MyersonError> {
+        let ideals = self.enumerate_closed_masks()?;
+        let vals = self.parse_observations(observations, &ideals)?;
+        let n = self.nodes.len();
+        let num_ideals = ideals.len();
+
+        // Exact Möbius inversion (Harsanyi dividends) over order-ideal lattice D(G):
+        // Since ideals are sorted by cardinality, every proper subset C' of C precedes C!
+        let mut dividends = vec![0.0_f64; num_ideals];
+        for k in 0..num_ideals {
+            let c_mask = ideals[k];
+            let mut sub_sum = NeumaierSum::default();
+            for j in 0..k {
+                let sub_mask = ideals[j];
+                if (sub_mask & c_mask) == sub_mask {
+                    sub_sum.add(dividends[j]);
+                }
+            }
+            dividends[k] = vals[k] - sub_sum.total();
+        }
+
+        // Exact Shapley values phi_i(v^G) = sum_{C in D(G), i in C} Delta_v(C) / |C|
+        // and 2nd-order Shapley-Taylor pairwise interactions I_{ij}(v^G) = sum_{C >= {i,j}} 2 * Delta_v(C) / (|C| * (|C| - 1))
+        let mut phi = vec![NeumaierSum::default(); n];
+        let mut inter_mat = vec![NeumaierSum::default(); n * n];
+
+        for k in 0..num_ideals {
+            let mask = ideals[k];
+            let card = mask.count_ones() as usize;
+            if card == 0 {
+                continue;
+            }
+            let div = dividends[k];
+            let share1 = div / (card as f64);
+            for (i, phi_i) in phi.iter_mut().enumerate() {
+                if (mask & (1u64 << i)) != 0 {
+                    phi_i.add(share1);
+                }
+            }
+            if card >= 2 {
+                let share2 = (2.0 * div) / ((card * (card - 1)) as f64);
+                for i in 0..n {
+                    if (mask & (1u64 << i)) == 0 {
+                        continue;
+                    }
+                    for j in (i + 1)..n {
+                        if (mask & (1u64 << j)) != 0 {
+                            inter_mat[i * n + j].add(share2);
+                        }
+                    }
+                }
+            }
+        }
+
+        let phi_vec: Vec<f64> = phi.into_iter().map(NeumaierSum::total).collect();
+        let mut shapley_values = BTreeMap::new();
+        let mut net_contributions = BTreeMap::new();
+        let mut marginal_deadweight_ids = Vec::new();
+        let mut pos_sum = NeumaierSum::default();
+
+        for (i, node) in self.nodes.iter().enumerate() {
+            let p = phi_vec[i];
+            let net = p - node.cost;
+            shapley_values.insert(node.id.clone(), p);
+            net_contributions.insert(node.id.clone(), net);
+            if net < -TIE_EPS {
+                marginal_deadweight_ids.push(node.id.clone());
+            }
+            if p > 0.0 {
+                pos_sum.add(p);
+            }
+        }
+
+        let mut karma_shares = BTreeMap::new();
+        let denom = pos_sum.total();
+        for (i, node) in self.nodes.iter().enumerate() {
+            let w = if denom > 0.0 {
+                phi_vec[i].max(0.0) / denom
+            } else {
+                0.0
+            };
+            karma_shares.insert(node.id.clone(), w);
+        }
+
+        let mut interactions = Vec::new();
+        for i in 0..n {
+            for j in (i + 1)..n {
+                let val = inter_mat[i * n + j].total();
+                interactions.push(PairwiseInteraction {
+                    agent_a: self.nodes[i].id.clone(),
+                    agent_b: self.nodes[j].id.clone(),
+                    interaction: val,
+                });
+            }
+        }
+        interactions.sort_by(|a, b| {
+            b.interaction
+                .abs()
+                .total_cmp(&a.interaction.abs())
+                .then_with(|| a.agent_a.cmp(&b.agent_a))
+                .then_with(|| a.agent_b.cmp(&b.agent_b))
+        });
+
+        // Optimal ancestor-closed sub-pipeline C* = argmax_{C in D(G)} [v(C) - sum_{i in C} c_i]
+        // (Tie-breaking in favor of smaller cardinality / lower cost!)
+        let empty_val = vals[0];
+        let full_mask = (1u64 << n) - 1;
+        let mut full_gross_value = empty_val;
+        let mut full_total_cost = 0.0_f64;
+        for (i, node) in self.nodes.iter().enumerate() {
+            if (full_mask & (1u64 << i)) != 0 {
+                full_total_cost += node.cost;
+            }
+        }
+
+        let mut best_idx = 0usize;
+        let mut best_net = f64::NEG_INFINITY;
+        let mut best_cost = f64::INFINITY;
+        let mut max_core_excess = f64::NEG_INFINITY;
+
+        for (k, &mask) in ideals.iter().enumerate() {
+            let mut c_cost = 0.0_f64;
+            let mut c_phi = 0.0_f64;
+            for (i, node) in self.nodes.iter().enumerate() {
+                if (mask & (1u64 << i)) != 0 {
+                    c_cost += node.cost;
+                    c_phi += phi_vec[i];
+                }
+            }
+            if mask == full_mask {
+                full_gross_value = vals[k];
+            }
+            let net = vals[k] - c_cost;
+            if net > best_net + TIE_EPS
+                || ((net - best_net).abs() <= TIE_EPS && c_cost < best_cost - TIE_EPS)
+            {
+                best_net = net;
+                best_cost = c_cost;
+                best_idx = k;
+            }
+
+            if mask != 0 && mask != full_mask {
+                let excess = (vals[k] - empty_val) - c_phi;
+                if excess > max_core_excess {
+                    max_core_excess = excess;
+                }
+            }
+        }
+        if max_core_excess == f64::NEG_INFINITY {
+            max_core_excess = 0.0;
+        }
+
+        let opt_mask = ideals[best_idx];
+        let optimal_coalition = self.mask_to_ids(opt_mask);
+        let pruned_ids = self.mask_to_ids(full_mask & !opt_mask);
+
+        Ok(AttributionReport {
+            shapley_values,
+            net_contributions,
+            karma_shares,
+            interactions,
+            marginal_deadweight_ids,
+            optimal_coalition,
+            pruned_ids,
+            full_gross_value,
+            full_total_cost,
+            full_net_welfare: full_gross_value - full_total_cost,
+            optimal_gross_value: vals[best_idx],
+            optimal_total_cost: best_cost,
+            optimal_net_welfare: best_net,
+            max_core_excess,
+        })
+    }
+
+    /// Antithetic `SplitMix64` permutation Monte Carlo estimator for Myerson-DAG Shapley values.
+    pub fn estimate_shapley_mc(
+        &self,
+        observations: &[CoalitionObservation],
+        num_permutations: usize,
+        seed: u64,
+    ) -> Result<MonteCarloReport, MyersonError> {
+        if num_permutations == 0 {
+            return Err(MyersonError::InvalidPermutationCount(0));
+        }
+        let ideals = self.enumerate_closed_masks()?;
+        let vals = self.parse_observations(observations, &ideals)?;
+        let mut mask_to_val = BTreeMap::new();
+        for (&m, &v) in ideals.iter().zip(vals.iter()) {
+            mask_to_val.insert(m, v);
+        }
+
+        let n = self.nodes.len();
+        let pairs = num_permutations.div_ceil(2);
+        let mut mean = vec![0.0_f64; n];
+        let mut m2 = vec![0.0_f64; n];
+        let mut perm: Vec<usize> = (0..n).collect();
+        let mut rng_state = seed ^ 0xA5A5_5A5A_F0F0_0F0F;
+
+        for p_idx in 0..pairs {
+            // Fisher-Yates shuffle via deterministic SplitMix64
+            for i in (1..n).rev() {
+                rng_state = splitmix64_step(rng_state);
+                let j = (rng_state as usize) % (i + 1);
+                perm.swap(i, j);
+            }
+
+            // Forward + antithetic reverse pair averaged as one variance-reduced sample!
+            let mut pair_contrib = vec![0.0_f64; n];
+            for dir in 0..2 {
+                let mut raw_mask = 0u64;
+                let mut prev_eff = 0u64;
+                let mut prev_val = mask_to_val[&0];
+                for step in 0..n {
+                    let node_i = if dir == 0 {
+                        perm[step]
+                    } else {
+                        perm[n - 1 - step]
+                    };
+                    raw_mask |= 1u64 << node_i;
+                    let eff = self.effective_mask(raw_mask);
+                    let cur_val = if eff == prev_eff {
+                        prev_val
+                    } else {
+                        mask_to_val[&eff]
+                    };
+                    pair_contrib[node_i] += 0.5 * (cur_val - prev_val);
+                    prev_eff = eff;
+                    prev_val = cur_val;
+                }
+            }
+
+            let count_f = (p_idx + 1) as f64;
+            for i in 0..n {
+                let delta = pair_contrib[i] - mean[i];
+                mean[i] += delta / count_f;
+                let delta2 = pair_contrib[i] - mean[i];
+                m2[i] += delta * delta2;
+            }
+        }
+
+        let mut shapley_estimates = BTreeMap::new();
+        let mut standard_errors = BTreeMap::new();
+        let mut net_contributions = BTreeMap::new();
+        for (i, node) in self.nodes.iter().enumerate() {
+            let se = if pairs > 1 {
+                (m2[i] / ((pairs * (pairs - 1)) as f64)).sqrt()
+            } else {
+                0.0
+            };
+            shapley_estimates.insert(node.id.clone(), mean[i]);
+            standard_errors.insert(node.id.clone(), se);
+            net_contributions.insert(node.id.clone(), mean[i] - node.cost);
+        }
+
+        Ok(MonteCarloReport {
+            shapley_estimates,
+            standard_errors,
+            net_contributions,
+            permutations_evaluated: pairs * 2,
+        })
+    }
+
+    /// Serialize engine DAG configuration into deterministic bytes.
+    #[must_use]
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(SNAP_MYERSON);
+        write_u64(&mut buf, self.nodes.len() as u64);
+        for node in &self.nodes {
+            write_str(&mut buf, &node.id);
+            write_f64(&mut buf, node.cost);
+            write_u64(&mut buf, node.dependencies.len() as u64);
+            for dep in &node.dependencies {
+                write_str(&mut buf, dep);
+            }
+        }
+        buf
+    }
+
+    /// Restore [`AttributionEngine`] from bytes produced by [`Self::to_bytes`].
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, MyersonError> {
+        let mut cur = 0usize;
+        if bytes.len() < 4 || &bytes[0..4] != SNAP_MYERSON {
+            return Err(MyersonError::CorruptedSnapshot("invalid magic header"));
+        }
+        cur += 4;
+        let count = read_u64(bytes, &mut cur)? as usize;
+        if count == 0 || count > 63 {
+            return Err(MyersonError::CorruptedSnapshot("invalid node count"));
+        }
+        let mut nodes = Vec::with_capacity(count);
+        for _ in 0..count {
+            let id = read_str(bytes, &mut cur)?;
+            let cost = read_f64(bytes, &mut cur)?;
+            let nd = read_u64(bytes, &mut cur)? as usize;
+            if nd > 63 {
+                return Err(MyersonError::CorruptedSnapshot("invalid dependency count"));
+            }
+            let mut deps = Vec::with_capacity(nd);
+            for _ in 0..nd {
+                deps.push(read_str(bytes, &mut cur)?);
+            }
+            nodes.push(AgentNode::new(id, cost, deps)?);
+        }
+        if cur != bytes.len() {
+            return Err(MyersonError::CorruptedSnapshot("trailing bytes"));
+        }
+        Self::new(nodes)
+    }
+}
+
+#[inline]
+fn splitmix64_step(mut x: u64) -> u64 {
+    x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    x ^ (x >> 31)
+}
+
+#[inline]
+fn write_u64(buf: &mut Vec<u8>, v: u64) {
+    buf.extend_from_slice(&v.to_le_bytes());
+}
+
+#[inline]
+fn write_f64(buf: &mut Vec<u8>, v: f64) {
+    buf.extend_from_slice(&v.to_le_bytes());
+}
+
+#[inline]
+fn write_str(buf: &mut Vec<u8>, s: &str) {
+    write_u64(buf, s.len() as u64);
+    buf.extend_from_slice(s.as_bytes());
+}
+
+#[inline]
+fn read_u64(bytes: &[u8], cur: &mut usize) -> Result<u64, MyersonError> {
+    if *cur + 8 > bytes.len() {
+        return Err(MyersonError::CorruptedSnapshot(
+            "unexpected EOF reading u64",
+        ));
+    }
+    let mut arr = [0u8; 8];
+    arr.copy_from_slice(&bytes[*cur..*cur + 8]);
+    *cur += 8;
+    Ok(u64::from_le_bytes(arr))
+}
+
+#[inline]
+fn read_f64(bytes: &[u8], cur: &mut usize) -> Result<f64, MyersonError> {
+    if *cur + 8 > bytes.len() {
+        return Err(MyersonError::CorruptedSnapshot(
+            "unexpected EOF reading f64",
+        ));
+    }
+    let mut arr = [0u8; 8];
+    arr.copy_from_slice(&bytes[*cur..*cur + 8]);
+    *cur += 8;
+    Ok(f64::from_le_bytes(arr))
+}
+
+#[inline]
+fn read_str(bytes: &[u8], cur: &mut usize) -> Result<String, MyersonError> {
+    let len = read_u64(bytes, cur)? as usize;
+    if len > 1_000_000 || *cur + len > bytes.len() {
+        return Err(MyersonError::CorruptedSnapshot("invalid string length"));
+    }
+    let s = std::str::from_utf8(&bytes[*cur..*cur + len])
+        .map_err(|_| MyersonError::CorruptedSnapshot("invalid UTF-8 string"))?
+        .to_owned();
+    *cur += len;
+    Ok(s)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shapley_efficiency_null_player_symmetry_and_mc_convergence() {
+        let nodes = vec![
+            AgentNode::new("plan", 1.0, vec![]).unwrap(),
+            AgentNode::new("ret_a", 3.0, vec!["plan".into()]).unwrap(),
+            AgentNode::new("ret_b", 3.0, vec!["plan".into()]).unwrap(),
+            AgentNode::new("noop", 2.0, vec!["ret_a".into()]).unwrap(),
+        ];
+        let engine = AttributionEngine::new(nodes).unwrap();
+
+        let obs = vec![
+            CoalitionObservation::new(vec![], 2.0).unwrap(),
+            CoalitionObservation::new(vec!["plan".into()], 12.0).unwrap(),
+            CoalitionObservation::new(vec!["plan".into(), "ret_a".into()], 52.0).unwrap(),
+            CoalitionObservation::new(vec!["plan".into(), "ret_b".into()], 52.0).unwrap(),
+            CoalitionObservation::new(vec!["plan".into(), "ret_a".into(), "ret_b".into()], 52.0)
+                .unwrap(),
+            CoalitionObservation::new(vec!["plan".into(), "ret_a".into(), "noop".into()], 52.0)
+                .unwrap(),
+            CoalitionObservation::new(
+                vec!["plan".into(), "ret_a".into(), "ret_b".into(), "noop".into()],
+                52.0,
+            )
+            .unwrap(),
+        ];
+
+        let rep = engine.attribute_and_prune(&obs).unwrap();
+        // 1. Efficiency: sum_i phi_i == v(V) - v(empty) = 52 - 2 = 50.0
+        let total_phi: f64 = rep.shapley_values.values().sum();
+        assert!((total_phi - 50.0).abs() < 1e-12);
+
+        // 2. Null player: `noop` adds 0 to every coalition -> phi("noop") == 0.0!
+        assert!(rep.shapley_values["noop"].abs() < 1e-12);
+        assert!(rep.marginal_deadweight_ids.contains(&"noop".to_owned()));
+
+        // 3. Symmetry of `ret_a` and `ret_b` after removing `noop`? Wait: `noop` hangs off `ret_a`,
+        //    but since `noop` has 0 dividend, `ret_a` and `ret_b` have IDENTICAL Shapley values!
+        assert!((rep.shapley_values["ret_a"] - rep.shapley_values["ret_b"]).abs() < 1e-12);
+
+        // 4. Negative interaction between redundant `ret_a` and `ret_b`:
+        let ab = rep
+            .interactions
+            .iter()
+            .find(|x| x.agent_a == "ret_a" && x.agent_b == "ret_b")
+            .unwrap();
+        assert!(ab.interaction < -10.0);
+
+        // 5. Optimal coalition prunes both `noop` AND one redundant clone (`ret_b`)!
+        assert_eq!(rep.optimal_coalition.len(), 2);
+        assert!(rep.optimal_net_welfare > rep.full_net_welfare + 4.9);
+
+        // 6. Antithetic MC converges closely to exact Möbius values!
+        let mc = engine.estimate_shapley_mc(&obs, 4_000, 42).unwrap();
+        for (k, &exact_v) in &rep.shapley_values {
+            assert!(
+                (mc.shapley_estimates[k] - exact_v).abs() < 0.8,
+                "MC mismatch on {k}: {} vs {exact_v}",
+                mc.shapley_estimates[k]
+            );
+        }
+
+        let snap = engine.to_bytes();
+        assert_eq!(engine, AttributionEngine::from_bytes(&snap).unwrap());
+    }
+}

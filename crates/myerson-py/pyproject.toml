@@ -1,0 +1,40 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "myerson"
+version = "0.1.0"
+description = "Counterfactual DAG Shapley credit assignment, interaction indices, and deadweight agent pruning"
+readme = "../../README.md"
+requires-python = ">=3.9"
+license = { file = "../../LICENSE" }
+authors = [{ name = "David Engelmann" }]
+keywords = ["shapley", "credit-assignment", "agent-economics", "cooperative-games", "dag"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/david-engelmann/myerson"
+Repository = "https://github.com/david-engelmann/myerson"
+Documentation = "https://github.com/david-engelmann/myerson#readme"
+Changelog = "https://github.com/david-engelmann/myerson/blob/main/CHANGELOG.md"
+Issues = "https://github.com/david-engelmann/myerson/issues"
+
+[tool.maturin]
+python-source = "python"
+module-name = "myerson._myerson"
+features = ["pyo3/extension-module"]

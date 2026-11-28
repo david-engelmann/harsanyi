@@ -57,6 +57,8 @@ def eval_pipeline(active: set[str], seed_base: int) -> float:
 
 
 def run_benchmark() -> None:
+    t_wall0 = time.perf_counter()
+    t_lib = time.perf_counter()
     nodes = [
         myerson.AgentNode("planner", cost=1.5),
         myerson.AgentNode("web_a", cost=5.5, dependencies=["planner"]),
@@ -67,11 +69,14 @@ def run_benchmark() -> None:
         myerson.AgentNode("style_rewriter", cost=6.5, dependencies=["synthesizer"]),
         myerson.AgentNode("telemetry_summarizer", cost=5.0, dependencies=["planner"]),
     ]
+    lib_s = time.perf_counter() - t_lib
     costs = {n.id: n.cost for n in nodes}
     all_ids = [n.id for n in nodes]
 
+    t_lib = time.perf_counter()
     engine = myerson.AttributionEngine(nodes)
     ideals = engine.feasible_coalitions()
+    lib_s += time.perf_counter() - t_lib
 
     n_workloads = 200
     workloads_obs: list[tuple[int, list[myerson.CoalitionObservation], dict[frozenset[str], float]]] = []
@@ -82,19 +87,23 @@ def run_benchmark() -> None:
         for members in ideals:
             v = eval_pipeline(set(members), sb)
             val_map[frozenset(members)] = v
-            obs_list.append(myerson.CoalitionObservation(members, v))
+            t_lib = time.perf_counter()
+            obs_item = myerson.CoalitionObservation(members, v)
+            lib_s += time.perf_counter() - t_lib
+            obs_list.append(obs_item)
         workloads_obs.append((sb, obs_list, val_map))
 
-    t0 = time.perf_counter()
     my_net = 0.0
     my_cost = 0.0
     my_gross = 0.0
     for _, obs_list, _ in workloads_obs:
+        t_lib = time.perf_counter()
         rep = engine.attribute_and_prune(obs_list)
+        lib_s += time.perf_counter() - t_lib
         my_net += rep.optimal_net_welfare
         my_cost += rep.optimal_total_cost
         my_gross += rep.optimal_gross_value
-    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    elapsed_ms = lib_s * 1000.0
 
     full_net = 0.0
     full_cost = 0.0
@@ -143,9 +152,11 @@ def run_benchmark() -> None:
         loo_net += v_loo - c_loo
 
     cost_saved_pct = 100.0 * (1.0 - my_cost / full_cost)
+    wall_ms = (time.perf_counter() - t_wall0) * 1000.0
     print(
         f"myerson 8-Agent DAG Attribution & Pruning Benchmark ({n_workloads} workloads, {len(ideals)} ideals/DAG)\n"
         f"Runtime: {elapsed_ms:.2f} ms\n"
+        f"Wall time: {wall_ms:.2f} ms (incl. baselines & data generation)\n"
         f"------------------------------------------------------------------------------------\n"
         f"{'Method':<26} {'Avg Gross Val':>14} {'Avg Agent Cost':>16} {'Avg Net Welfare':>18}\n"
         f"------------------------------------------------------------------------------------\n"

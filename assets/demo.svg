@@ -57,6 +57,6 @@
     <text x="28" y="236" fill="#CBD5E1" class="mono l6">Equal-Credit Cutoff                110.65            40.00              70.65</text>
     <text x="28" y="258" fill="#F87171" class="mono l7">Leave-One-Out Ablation              69.45            17.20              52.25</text>
     <text x="28" y="280" fill="#CBD5E1" class="mono l8">------------------------------------------------------------------------------------</text>
-    <text x="28" y="302" fill="#6EE7B7" class="mono l9">✓ -43.25% execution cost &amp; +16.81 net welfare vs Full DAG (23.14 ms)</text>
+    <text x="28" y="302" fill="#6EE7B7" class="mono l9">✓ -43.25% execution cost &amp; +16.81 net welfare vs Full DAG</text>
   </g>
 </svg>

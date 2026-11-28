@@ -1,0 +1,32 @@
+{
+  "bench_script": "benchmarks/bench_dag_attribution.py",
+  "iqr_library_ms": [
+    46.37,
+    89.26
+  ],
+  "machine": {
+    "cpu": "Apple M3 Max",
+    "loadavg": [
+      112.26904296875,
+      103.4033203125,
+      115.544921875
+    ],
+    "platform": "macOS-14.6-arm64-arm-64bit",
+    "python": "3.12.7",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13) (Homebrew)"
+  },
+  "measured_at_parent_sha": "staged-in-scratch",
+  "measured_on": "2026-11-28",
+  "median_library_ms": 49.97,
+  "median_wall_ms": 278.3,
+  "repo": "myerson",
+  "runs_library_ms": [
+    85.58,
+    43.87,
+    49.97,
+    48.87,
+    92.94
+  ],
+  "stdout": "myerson 8-Agent DAG Attribution & Pruning Benchmark (200 workloads, 81 ideals/DAG)\nRuntime: 49.97 ms\nWall time: 278.19 ms (incl. baselines & data generation)\n------------------------------------------------------------------------------------\nMethod                      Avg Gross Val   Avg Agent Cost    Avg Net Welfare\n------------------------------------------------------------------------------------\nmyerson (DAG + Harsanyi)           110.16            22.70              87.46\nUnpruned Full 8-Agent DAG          110.65            40.00              70.65\nEqual-Credit Cutoff                110.65            40.00              70.65\nLeave-One-Out Ablation              69.45            17.20              52.25\n------------------------------------------------------------------------------------\nExecution cost reduced vs Full DAG: 43.25%\n",
+  "version": "0.1.0"
+}

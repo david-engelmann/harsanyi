@@ -38,7 +38,6 @@ Reproduce locally with `./.venv/bin/python benchmarks/bench_dag_attribution.py`:
 
 ```text
 myerson 8-Agent DAG Attribution & Pruning Benchmark (200 workloads, 81 ideals/DAG)
-Runtime: 23.14 ms
 ------------------------------------------------------------------------------------
 Method                      Avg Gross Val   Avg Agent Cost    Avg Net Welfare
 ------------------------------------------------------------------------------------
@@ -49,6 +48,10 @@ Leave-One-Out Ablation              69.45            17.20              52.25
 ------------------------------------------------------------------------------------
 Execution cost reduced vs Full DAG: 43.25%
 ```
+
+<!-- bench-provenance:start -->
+> **Library time:** median **49.97 ms** (IQR 46.37–89.26 ms) over 5 runs · wall time 278.30 ms · Apple M3 Max · rustc 1.99.1 (58cf8f9c3 2026-10-13) (Homebrew) · Python 3.12.7 · outcome lines verified identical across all runs · [raw results](./benchmarks/results/latest.json)
+<!-- bench-provenance:end -->
 
 ---
 

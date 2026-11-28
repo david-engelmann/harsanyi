@@ -38,7 +38,7 @@ Reproduce locally with `./.venv/bin/python benchmarks/bench_dag_attribution.py`:
 
 ```text
 myerson 8-Agent DAG Attribution & Pruning Benchmark (200 workloads, 81 ideals/DAG)
-Runtime: 150.55 ms
+Runtime: 23.14 ms
 ------------------------------------------------------------------------------------
 Method                      Avg Gross Val   Avg Agent Cost    Avg Net Welfare
 ------------------------------------------------------------------------------------
@@ -66,6 +66,7 @@ Execution cost reduced vs Full DAG: 43.25%
 | **`myerson`** *(this repo)* | Counterfactual DAG Shapley & Agent Pruning | Order-ideal Harsanyi attribution, synergy matrices & deadweight subagent pruning. |
 | [**`vickrey`**](https://github.com/david-engelmann/vickrey) | Second-Score Auctions, VCG & Escrows | Multi-attribute subagent procurement & Holmström–Laffont anti-shirking bonds. |
 | [**`kamenica`**](https://github.com/david-engelmann/kamenica) | Rational Inattention & Persuasion Auditing | Blahut–Arimoto telemetry compression & selective-disclosure sycophancy detection. |
+| [**`walras`**](https://github.com/david-engelmann/walras) | Fisher DRF & Arrow–Debreu General Equilibrium | Multi-resource Eisenberg–Gale / Leontief DRF shadow prices & 11-crate full-stack clearing. |
 
 ---
 

@@ -4,6 +4,16 @@ All notable changes to `harsanyi` are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Phase 1 correctness hardening (brief §5, gates G1–G4): brute-force
+  permutation Shapley oracle vs the exact solver on 1,000 random DAG
+  games (agreement to 1e-9), Shapley axiom checks (efficiency,
+  additivity, symmetry, dummy) on random and constructed games, Monte
+  Carlo CI coverage against exact values, and a 10,000-mutation
+  `from_bytes` fuzz that must never panic. Test counts: **11 Rust**
+  (1 unit + 10 integration in `crates/harsanyi/tests/phase1_oracles.rs`),
+  **11 Python**.
+
 ### Changed
 - Renamed from `myerson` to `harsanyi` (David's ruling, 2026-11-28):
   the old PyPI name was taken by an unrelated package. Full rename of

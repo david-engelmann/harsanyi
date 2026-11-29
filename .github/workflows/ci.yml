@@ -26,24 +26,24 @@ jobs:
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Check WebAssembly target compatibility
-        run: cargo check -p myerson --target wasm32-unknown-unknown
+        run: cargo check -p harsanyi --target wasm32-unknown-unknown
       - name: Build Rustdoc without warnings
-        run: cargo doc --no-deps -p myerson
+        run: cargo doc --no-deps -p harsanyi
       - name: Run Rust unit & doc tests
         run: cargo test --workspace
       - name: Run Rust quickstart example
-        run: cargo run -p myerson --example quickstart
+        run: cargo run -p harsanyi --example quickstart
       - name: Install Python build, typecheck & test tools
         run: |
           python -m venv .venv
           ./.venv/bin/pip install maturin pytest mypy
       - name: Build release Python extension & sdist
         run: |
-          ./.venv/bin/maturin develop --release --manifest-path crates/myerson-py/Cargo.toml
-          ./.venv/bin/maturin sdist --manifest-path crates/myerson-py/Cargo.toml --out dist
+          ./.venv/bin/maturin develop --release --manifest-path crates/harsanyi-py/Cargo.toml
+          ./.venv/bin/maturin sdist --manifest-path crates/harsanyi-py/Cargo.toml --out dist
       - name: Verify C-extension .pyi stubs with stubtest & mypy --strict
         run: |
-          ./.venv/bin/python -m mypy.stubtest myerson
+          ./.venv/bin/python -m mypy.stubtest harsanyi
           ./.venv/bin/mypy --strict tests/ examples/ benchmarks/
       - name: Run pytest, quickstart & reproducible benchmark
         run: |

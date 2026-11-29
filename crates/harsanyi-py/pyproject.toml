@@ -3,7 +3,7 @@ requires = ["maturin>=1.7,<2.0"]
 build-backend = "maturin"
 
 [project]
-name = "myerson"
+name = "harsanyi"
 version = "0.1.0"
 description = "Counterfactual DAG Shapley credit assignment, interaction indices, and deadweight agent pruning"
 readme = "../../README.md"
@@ -28,13 +28,13 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/david-engelmann/myerson"
-Repository = "https://github.com/david-engelmann/myerson"
-Documentation = "https://github.com/david-engelmann/myerson#readme"
-Changelog = "https://github.com/david-engelmann/myerson/blob/main/CHANGELOG.md"
-Issues = "https://github.com/david-engelmann/myerson/issues"
+Homepage = "https://github.com/david-engelmann/harsanyi"
+Repository = "https://github.com/david-engelmann/harsanyi"
+Documentation = "https://github.com/david-engelmann/harsanyi#readme"
+Changelog = "https://github.com/david-engelmann/harsanyi/blob/main/CHANGELOG.md"
+Issues = "https://github.com/david-engelmann/harsanyi/issues"
 
 [tool.maturin]
 python-source = "python"
-module-name = "myerson._myerson"
+module-name = "harsanyi._harsanyi"
 features = ["pyo3/extension-module"]

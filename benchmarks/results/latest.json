@@ -19,7 +19,7 @@
   "measured_on": "2026-11-28",
   "median_library_ms": 49.97,
   "median_wall_ms": 278.3,
-  "repo": "myerson",
+  "repo": "harsanyi",
   "runs_library_ms": [
     85.58,
     43.87,
@@ -27,6 +27,6 @@
     48.87,
     92.94
   ],
-  "stdout": "myerson 8-Agent DAG Attribution & Pruning Benchmark (200 workloads, 81 ideals/DAG)\nRuntime: 49.97 ms\nWall time: 278.19 ms (incl. baselines & data generation)\n------------------------------------------------------------------------------------\nMethod                      Avg Gross Val   Avg Agent Cost    Avg Net Welfare\n------------------------------------------------------------------------------------\nmyerson (DAG + Harsanyi)           110.16            22.70              87.46\nUnpruned Full 8-Agent DAG          110.65            40.00              70.65\nEqual-Credit Cutoff                110.65            40.00              70.65\nLeave-One-Out Ablation              69.45            17.20              52.25\n------------------------------------------------------------------------------------\nExecution cost reduced vs Full DAG: 43.25%\n",
+  "stdout": "harsanyi 8-Agent DAG Attribution & Pruning Benchmark (200 workloads, 81 ideals/DAG)\nRuntime: 49.97 ms\nWall time: 278.19 ms (incl. baselines & data generation)\n------------------------------------------------------------------------------------\nMethod                      Avg Gross Val   Avg Agent Cost    Avg Net Welfare\n------------------------------------------------------------------------------------\nharsanyi (DAG + Harsanyi)           110.16            22.70              87.46\nUnpruned Full 8-Agent DAG          110.65            40.00              70.65\nEqual-Credit Cutoff                110.65            40.00              70.65\nLeave-One-Out Ablation              69.45            17.20              52.25\n------------------------------------------------------------------------------------\nExecution cost reduced vs Full DAG: 43.25%\n",
   "version": "0.1.0"
 }

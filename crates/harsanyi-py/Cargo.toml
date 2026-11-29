@@ -1,20 +1,20 @@
 [package]
-name = "myerson-py"
+name = "harsanyi-py"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Python bindings for myerson: Counterfactual DAG Shapley credit assignment, interaction indices, and deadweight agent pruning"
+description = "Python bindings for harsanyi: Counterfactual DAG Shapley credit assignment, interaction indices, and deadweight agent pruning"
 publish = false
 
 [lib]
-name = "_myerson"
+name = "_harsanyi"
 crate-type = ["cdylib"]
 
 [features]
 extension-module = ["pyo3/extension-module"]
 
 [dependencies]
-myerson = { path = "../myerson" }
+harsanyi = { path = "../harsanyi" }
 pyo3 = { version = "0.24", features = ["abi3-py39"] }

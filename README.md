@@ -1,34 +1,34 @@
 <div align="center">
 
-![myerson — Counterfactual DAG Shapley & Pruning](./assets/banner.jpg)
+![harsanyi — Counterfactual DAG Shapley & Pruning](./assets/banner.jpg)
 
-# myerson
+# harsanyi
 
 **Counterfactual DAG Shapley credit assignment, 2nd-order Shapley–Taylor synergy/redundancy matrices, and deadweight subagent pruning.**
 
-[![Crates.io](https://img.shields.io/crates/v/myerson.svg?style=flat-square&logo=rust)](https://crates.io/crates/myerson)
-[![PyPI](https://img.shields.io/pypi/v/myerson.svg?style=flat-square&logo=python&logoColor=white)](https://pypi.org/project/myerson/)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20(abi3)-3776AB?style=flat-square&logo=python&logoColor=white)](https://pypi.org/project/myerson/)
-[![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-10B981?style=flat-square&logo=rust)](./crates/myerson/src/lib.rs)
+[![Crates.io](https://img.shields.io/crates/v/harsanyi.svg?style=flat-square&logo=rust)](https://crates.io/crates/harsanyi)
+[![PyPI](https://img.shields.io/pypi/v/harsanyi.svg?style=flat-square&logo=python&logoColor=white)](https://pypi.org/project/harsanyi/)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20(abi3)-3776AB?style=flat-square&logo=python&logoColor=white)](https://pypi.org/project/harsanyi/)
+[![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-10B981?style=flat-square&logo=rust)](./crates/harsanyi/src/lib.rs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square)](./LICENSE)
 
 </div>
 
 ---
 
-## Why `myerson` Exists
+## Why `harsanyi` Exists
 
 In sequential multi-agent pipelines (`Planner -> WebSearch + CloneSearch -> Synthesizer -> Critic + Polisher`), standard Shapley queries nonsensical broken coalitions (running `Critic` without `Planner`), while naive Leave-One-Out ablation simultaneously deletes *both* members of a redundant retriever pair because removing either one alone appears to lose zero value.
 
-Named after **Roger B. Myerson** (1977), `myerson` restricts coalition games to **ancestor-closed order ideals** $\mathcal{D}(G)$, computes exact Harsanyi dividends $\Delta_v(C)$ via Möbius inversion, extracts **2nd-order Shapley–Taylor synergy/redundancy indices** $I_{ij}$, checks Core stability, and prunes deadweight bloat cleanly.
+`harsanyi` restricts coalition games to **ancestor-closed order ideals** $\mathcal{D}(G)$, computes exact Harsanyi dividends $\Delta_v(C)$ via Möbius inversion, extracts **2nd-order Shapley–Taylor synergy/redundancy indices** $I_{ij}$, checks Core stability, and prunes deadweight bloat cleanly.
 
-![myerson DAG attribution money shot](./assets/money-shot.svg)
+![harsanyi DAG attribution money shot](./assets/money-shot.svg)
 
 ---
 
 ## Live Terminal Session
 
-![myerson live terminal session](./assets/demo.svg)
+![harsanyi live terminal session](./assets/demo.svg)
 
 ---
 
@@ -37,11 +37,11 @@ Named after **Roger B. Myerson** (1977), `myerson` restricts coalition games to 
 Reproduce locally with `./.venv/bin/python benchmarks/bench_dag_attribution.py`:
 
 ```text
-myerson 8-Agent DAG Attribution & Pruning Benchmark (200 workloads, 81 ideals/DAG)
+harsanyi 8-Agent DAG Attribution & Pruning Benchmark (200 workloads, 81 ideals/DAG)
 ------------------------------------------------------------------------------------
 Method                      Avg Gross Val   Avg Agent Cost    Avg Net Welfare
 ------------------------------------------------------------------------------------
-myerson (DAG + Harsanyi)           110.16            22.70              87.46
+harsanyi (DAG + Harsanyi)           110.16            22.70              87.46
 Unpruned Full 8-Agent DAG          110.65            40.00              70.65
 Equal-Credit Cutoff                110.65            40.00              70.65
 Leave-One-Out Ablation              69.45            17.20              52.25
@@ -66,7 +66,7 @@ Execution cost reduced vs Full DAG: 43.25%
 | [**`deror`**](https://github.com/david-engelmann/deror) | Karma Clearinghouse, Bundles & Cycle Netting | Non-monetary Gale-Shapley / Walrasian locks & deadlock swaps (`1.0 ep` p99, `0` lockouts). |
 | [**`pigou`**](https://github.com/david-engelmann/pigou) | EIP-1559 Congestion Tolls & Naor Admission | Multi-resource token base-fees & queue tolls (`0` HTTP 429 storms, live `kantor` $\lambda_t$). |
 | [**`weitzman`**](https://github.com/david-engelmann/weitzman) | Pandora's Box Optimal Sequential Search | Exact reservation-price Best-of-$N$ & DAG probing (`>55%` compute saved vs. fixed Best-of-$N$). |
-| **`myerson`** *(this repo)* | Counterfactual DAG Shapley & Agent Pruning | Order-ideal Harsanyi attribution, synergy matrices & deadweight subagent pruning. |
+| **`harsanyi`** *(this repo)* | Counterfactual DAG Shapley & Agent Pruning | Order-ideal Harsanyi attribution, synergy matrices & deadweight subagent pruning. |
 | [**`vickrey`**](https://github.com/david-engelmann/vickrey) | Second-Score Auctions, VCG & Escrows | Multi-attribute subagent procurement & Holmström–Laffont anti-shirking bonds. |
 | [**`kamenica`**](https://github.com/david-engelmann/kamenica) | Rational Inattention & Persuasion Auditing | Blahut–Arimoto telemetry compression & selective-disclosure sycophancy detection. |
 | [**`walras`**](https://github.com/david-engelmann/walras) | Fisher DRF & Arrow–Debreu General Equilibrium | Multi-resource Eisenberg–Gale / Leontief DRF shadow prices & 11-crate full-stack clearing. |

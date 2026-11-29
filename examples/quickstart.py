@@ -1,24 +1,24 @@
-"""Minimal quickstart for myerson counterfactual DAG Shapley attribution & pruning."""
+"""Minimal quickstart for harsanyi counterfactual DAG Shapley attribution & pruning."""
 
 from __future__ import annotations
 
-import myerson
+import harsanyi
 
 
 def main() -> None:
     nodes = [
-        myerson.AgentNode("planner", cost=1.0),
-        myerson.AgentNode("retriever", cost=2.0, dependencies=["planner"]),
-        myerson.AgentNode("reranker", cost=1.5, dependencies=["retriever"]),
-        myerson.AgentNode("verbose_polisher", cost=3.5, dependencies=["reranker"]),
+        harsanyi.AgentNode("planner", cost=1.0),
+        harsanyi.AgentNode("retriever", cost=2.0, dependencies=["planner"]),
+        harsanyi.AgentNode("reranker", cost=1.5, dependencies=["retriever"]),
+        harsanyi.AgentNode("verbose_polisher", cost=3.5, dependencies=["reranker"]),
     ]
-    engine = myerson.AttributionEngine(nodes)
+    engine = harsanyi.AttributionEngine(nodes)
     obs = [
-        myerson.CoalitionObservation([], 0.0),
-        myerson.CoalitionObservation(["planner"], 8.0),
-        myerson.CoalitionObservation(["planner", "retriever"], 26.0),
-        myerson.CoalitionObservation(["planner", "retriever", "reranker"], 62.0),
-        myerson.CoalitionObservation(
+        harsanyi.CoalitionObservation([], 0.0),
+        harsanyi.CoalitionObservation(["planner"], 8.0),
+        harsanyi.CoalitionObservation(["planner", "retriever"], 26.0),
+        harsanyi.CoalitionObservation(["planner", "retriever", "reranker"], 62.0),
+        harsanyi.CoalitionObservation(
             ["planner", "retriever", "reranker", "verbose_polisher"], 62.4
         ),
     ]

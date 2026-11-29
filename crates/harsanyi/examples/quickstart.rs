@@ -1,6 +1,6 @@
-use myerson::{AgentNode, AttributionEngine, CoalitionObservation};
+use harsanyi::{AgentNode, AttributionEngine, CoalitionObservation};
 
-fn main() -> Result<(), myerson::MyersonError> {
+fn main() -> Result<(), harsanyi::HarsanyiError> {
     let nodes = vec![
         AgentNode::new("planner", 1.0, vec![])?,
         AgentNode::new("retriever", 2.0, vec!["planner".into()])?,

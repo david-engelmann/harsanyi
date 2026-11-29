@@ -6,7 +6,7 @@
 //! # Quickstart
 //!
 //! ```rust
-//! use myerson::{AgentNode, AttributionEngine, CoalitionObservation};
+//! use harsanyi::{AgentNode, AttributionEngine, CoalitionObservation};
 //!
 //! let nodes = vec![
 //!     AgentNode::new("planner", 1.0, vec![]).unwrap(),
@@ -47,13 +47,13 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-const SNAP_MYERSON: &[u8; 4] = b"MY01";
+const SNAP_HARSANYI: &[u8; 4] = b"MY01";
 const MAX_EXACT_NODES: usize = 20;
 const TIE_EPS: f64 = 1e-12;
 
-/// Typed errors returned by `myerson` constructors, attribution solvers, and pruners.
+/// Typed errors returned by `harsanyi` constructors, attribution solvers, and pruners.
 #[derive(Debug, Clone, PartialEq, Error)]
-pub enum MyersonError {
+pub enum HarsanyiError {
     #[error("pipeline requires at least one agent node")]
     EmptyNodes,
     #[error("exact lattice attribution supports at most {MAX_EXACT_NODES} nodes (got {0}); use antithetic MC for larger graphs")]
@@ -122,13 +122,13 @@ impl AgentNode {
         id: impl Into<String>,
         cost: f64,
         dependencies: Vec<String>,
-    ) -> Result<Self, MyersonError> {
+    ) -> Result<Self, HarsanyiError> {
         let id = id.into();
         if id.trim().is_empty() {
-            return Err(MyersonError::EmptyNodeId);
+            return Err(HarsanyiError::EmptyNodeId);
         }
         if !cost.is_finite() || cost < 0.0 {
-            return Err(MyersonError::InvalidCost { id, value: cost });
+            return Err(HarsanyiError::InvalidCost { id, value: cost });
         }
         Ok(Self {
             id,
@@ -146,9 +146,9 @@ pub struct CoalitionObservation {
 }
 
 impl CoalitionObservation {
-    pub fn new(members: Vec<String>, value: f64) -> Result<Self, MyersonError> {
+    pub fn new(members: Vec<String>, value: f64) -> Result<Self, HarsanyiError> {
         if !value.is_finite() {
-            return Err(MyersonError::InvalidCoalitionValue(value));
+            return Err(HarsanyiError::InvalidCoalitionValue(value));
         }
         Ok(Self { members, value })
     }
@@ -210,19 +210,19 @@ pub struct AttributionEngine {
 
 impl AttributionEngine {
     /// Construct and validate an [`AttributionEngine`] over a pipeline DAG.
-    pub fn new(nodes: Vec<AgentNode>) -> Result<Self, MyersonError> {
+    pub fn new(nodes: Vec<AgentNode>) -> Result<Self, HarsanyiError> {
         if nodes.is_empty() {
-            return Err(MyersonError::EmptyNodes);
+            return Err(HarsanyiError::EmptyNodes);
         }
         if nodes.len() > 63 {
-            return Err(MyersonError::TooManyNodesForExact(nodes.len()));
+            return Err(HarsanyiError::TooManyNodesForExact(nodes.len()));
         }
 
         let mut node_index = BTreeMap::new();
         for (i, node) in nodes.iter().enumerate() {
             AgentNode::new(&node.id, node.cost, vec![])?;
             if node_index.insert(node.id.clone(), i).is_some() {
-                return Err(MyersonError::DuplicateNodeId(node.id.clone()));
+                return Err(HarsanyiError::DuplicateNodeId(node.id.clone()));
             }
         }
 
@@ -231,13 +231,13 @@ impl AttributionEngine {
         for (i, node) in nodes.iter().enumerate() {
             for dep in &node.dependencies {
                 let Some(&d) = node_index.get(dep) else {
-                    return Err(MyersonError::UnknownDependency {
+                    return Err(HarsanyiError::UnknownDependency {
                         node: node.id.clone(),
                         dep: dep.clone(),
                     });
                 };
                 if d == i {
-                    return Err(MyersonError::CyclicGraph(node.id.clone()));
+                    return Err(HarsanyiError::CyclicGraph(node.id.clone()));
                 }
                 if !deps_idx[i].contains(&d) {
                     deps_idx[i].push(d);
@@ -276,11 +276,11 @@ impl AttributionEngine {
         nodes: &[AgentNode],
         color: &mut [u8],
         topo: &mut Vec<usize>,
-    ) -> Result<(), MyersonError> {
+    ) -> Result<(), HarsanyiError> {
         color[u] = 1;
         for &d in &deps[u] {
             if color[d] == 1 {
-                return Err(MyersonError::CyclicGraph(nodes[u].id.clone()));
+                return Err(HarsanyiError::CyclicGraph(nodes[u].id.clone()));
             }
             if color[d] == 0 {
                 Self::dfs_topo(d, deps, nodes, color, topo)?;
@@ -310,11 +310,11 @@ impl AttributionEngine {
     }
 
     /// Compute the maximal ancestor-closed executable subset $\sigma(S) \subseteq S$ for arbitrary $S$.
-    pub fn effective_coalition(&self, coalition: &[String]) -> Result<Vec<String>, MyersonError> {
+    pub fn effective_coalition(&self, coalition: &[String]) -> Result<Vec<String>, HarsanyiError> {
         let mut mask = 0u64;
         for id in coalition {
             let Some(&idx) = self.node_index.get(id) else {
-                return Err(MyersonError::UnknownNodeId(id.clone()));
+                return Err(HarsanyiError::UnknownNodeId(id.clone()));
             };
             mask |= 1u64 << idx;
         }
@@ -348,15 +348,15 @@ impl AttributionEngine {
 
     /// Enumerate all ancestor-closed coalitions $\mathcal{D}(G)$ via backtracking over topological order
     /// (visits ONLY valid ideals without scanning $2^N$ infeasible subsets!).
-    pub fn feasible_coalitions(&self) -> Result<Vec<Vec<String>>, MyersonError> {
+    pub fn feasible_coalitions(&self) -> Result<Vec<Vec<String>>, HarsanyiError> {
         let masks = self.enumerate_closed_masks()?;
         Ok(masks.into_iter().map(|m| self.mask_to_ids(m)).collect())
     }
 
-    fn enumerate_closed_masks(&self) -> Result<Vec<u64>, MyersonError> {
+    fn enumerate_closed_masks(&self) -> Result<Vec<u64>, HarsanyiError> {
         let n = self.nodes.len();
         if n > MAX_EXACT_NODES {
-            return Err(MyersonError::TooManyNodesForExact(n));
+            return Err(HarsanyiError::TooManyNodesForExact(n));
         }
         let mut ideals = Vec::new();
         self.backtrack_ideals(0, 0u64, &mut ideals);
@@ -383,7 +383,7 @@ impl AttributionEngine {
         &self,
         observations: &[CoalitionObservation],
         ideals: &[u64],
-    ) -> Result<Vec<f64>, MyersonError> {
+    ) -> Result<Vec<f64>, HarsanyiError> {
         let mut mask_to_pos = BTreeMap::new();
         for (pos, &m) in ideals.iter().enumerate() {
             mask_to_pos.insert(m, pos);
@@ -392,23 +392,23 @@ impl AttributionEngine {
         let mut values: Vec<Option<f64>> = vec![None; ideals.len()];
         for obs in observations {
             if !obs.value.is_finite() {
-                return Err(MyersonError::InvalidCoalitionValue(obs.value));
+                return Err(HarsanyiError::InvalidCoalitionValue(obs.value));
             }
             let mut m = 0u64;
             for id in &obs.members {
                 let Some(&idx) = self.node_index.get(id) else {
-                    return Err(MyersonError::UnknownNodeId(id.clone()));
+                    return Err(HarsanyiError::UnknownNodeId(id.clone()));
                 };
                 m |= 1u64 << idx;
             }
             if !self.is_mask_closed(m) {
-                return Err(MyersonError::CoalitionNotAncestorClosed(
+                return Err(HarsanyiError::CoalitionNotAncestorClosed(
                     obs.members.clone(),
                 ));
             }
             let pos = mask_to_pos[&m];
             if values[pos].is_some() {
-                return Err(MyersonError::DuplicateCoalitionObservation(
+                return Err(HarsanyiError::DuplicateCoalitionObservation(
                     self.mask_to_ids(m),
                 ));
             }
@@ -420,7 +420,7 @@ impl AttributionEngine {
             match opt_v {
                 Some(v) => out.push(v),
                 None => {
-                    return Err(MyersonError::MissingCoalitionObservation(
+                    return Err(HarsanyiError::MissingCoalitionObservation(
                         self.mask_to_ids(ideals[pos]),
                     ));
                 }
@@ -434,7 +434,7 @@ impl AttributionEngine {
     pub fn attribute_and_prune(
         &self,
         observations: &[CoalitionObservation],
-    ) -> Result<AttributionReport, MyersonError> {
+    ) -> Result<AttributionReport, HarsanyiError> {
         let ideals = self.enumerate_closed_masks()?;
         let vals = self.parse_observations(observations, &ideals)?;
         let n = self.nodes.len();
@@ -614,9 +614,9 @@ impl AttributionEngine {
         observations: &[CoalitionObservation],
         num_permutations: usize,
         seed: u64,
-    ) -> Result<MonteCarloReport, MyersonError> {
+    ) -> Result<MonteCarloReport, HarsanyiError> {
         if num_permutations == 0 {
-            return Err(MyersonError::InvalidPermutationCount(0));
+            return Err(HarsanyiError::InvalidPermutationCount(0));
         }
         let ideals = self.enumerate_closed_masks()?;
         let vals = self.parse_observations(observations, &ideals)?;
@@ -700,7 +700,7 @@ impl AttributionEngine {
     #[must_use]
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut buf = Vec::new();
-        buf.extend_from_slice(SNAP_MYERSON);
+        buf.extend_from_slice(SNAP_HARSANYI);
         write_u64(&mut buf, self.nodes.len() as u64);
         for node in &self.nodes {
             write_str(&mut buf, &node.id);
@@ -714,15 +714,15 @@ impl AttributionEngine {
     }
 
     /// Restore [`AttributionEngine`] from bytes produced by [`Self::to_bytes`].
-    pub fn from_bytes(bytes: &[u8]) -> Result<Self, MyersonError> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, HarsanyiError> {
         let mut cur = 0usize;
-        if bytes.len() < 4 || &bytes[0..4] != SNAP_MYERSON {
-            return Err(MyersonError::CorruptedSnapshot("invalid magic header"));
+        if bytes.len() < 4 || &bytes[0..4] != SNAP_HARSANYI {
+            return Err(HarsanyiError::CorruptedSnapshot("invalid magic header"));
         }
         cur += 4;
         let count = read_u64(bytes, &mut cur)? as usize;
         if count == 0 || count > 63 {
-            return Err(MyersonError::CorruptedSnapshot("invalid node count"));
+            return Err(HarsanyiError::CorruptedSnapshot("invalid node count"));
         }
         let mut nodes = Vec::with_capacity(count);
         for _ in 0..count {
@@ -730,7 +730,7 @@ impl AttributionEngine {
             let cost = read_f64(bytes, &mut cur)?;
             let nd = read_u64(bytes, &mut cur)? as usize;
             if nd > 63 {
-                return Err(MyersonError::CorruptedSnapshot("invalid dependency count"));
+                return Err(HarsanyiError::CorruptedSnapshot("invalid dependency count"));
             }
             let mut deps = Vec::with_capacity(nd);
             for _ in 0..nd {
@@ -739,7 +739,7 @@ impl AttributionEngine {
             nodes.push(AgentNode::new(id, cost, deps)?);
         }
         if cur != bytes.len() {
-            return Err(MyersonError::CorruptedSnapshot("trailing bytes"));
+            return Err(HarsanyiError::CorruptedSnapshot("trailing bytes"));
         }
         Self::new(nodes)
     }
@@ -770,9 +770,9 @@ fn write_str(buf: &mut Vec<u8>, s: &str) {
 }
 
 #[inline]
-fn read_u64(bytes: &[u8], cur: &mut usize) -> Result<u64, MyersonError> {
+fn read_u64(bytes: &[u8], cur: &mut usize) -> Result<u64, HarsanyiError> {
     if *cur + 8 > bytes.len() {
-        return Err(MyersonError::CorruptedSnapshot(
+        return Err(HarsanyiError::CorruptedSnapshot(
             "unexpected EOF reading u64",
         ));
     }
@@ -783,9 +783,9 @@ fn read_u64(bytes: &[u8], cur: &mut usize) -> Result<u64, MyersonError> {
 }
 
 #[inline]
-fn read_f64(bytes: &[u8], cur: &mut usize) -> Result<f64, MyersonError> {
+fn read_f64(bytes: &[u8], cur: &mut usize) -> Result<f64, HarsanyiError> {
     if *cur + 8 > bytes.len() {
-        return Err(MyersonError::CorruptedSnapshot(
+        return Err(HarsanyiError::CorruptedSnapshot(
             "unexpected EOF reading f64",
         ));
     }
@@ -796,13 +796,13 @@ fn read_f64(bytes: &[u8], cur: &mut usize) -> Result<f64, MyersonError> {
 }
 
 #[inline]
-fn read_str(bytes: &[u8], cur: &mut usize) -> Result<String, MyersonError> {
+fn read_str(bytes: &[u8], cur: &mut usize) -> Result<String, HarsanyiError> {
     let len = read_u64(bytes, cur)? as usize;
     if len > 1_000_000 || *cur + len > bytes.len() {
-        return Err(MyersonError::CorruptedSnapshot("invalid string length"));
+        return Err(HarsanyiError::CorruptedSnapshot("invalid string length"));
     }
     let s = std::str::from_utf8(&bytes[*cur..*cur + len])
-        .map_err(|_| MyersonError::CorruptedSnapshot("invalid UTF-8 string"))?
+        .map_err(|_| HarsanyiError::CorruptedSnapshot("invalid UTF-8 string"))?
         .to_owned();
     *cur += len;
     Ok(s)

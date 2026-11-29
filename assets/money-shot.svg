@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-label="myerson DAG Shapley attribution money shot">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-label="harsanyi DAG Shapley attribution money shot">
   <style>
     .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   </style>
   <rect width="960" height="440" rx="16" fill="#0B0F17" stroke="#1E293B" stroke-width="1.5"/>
-  <text x="28" y="35" fill="#F8FAFC" class="sans" font-size="16" font-weight="700">myerson — Counterfactual DAG Shapley &amp; Deadweight Pruning</text>
+  <text x="28" y="35" fill="#F8FAFC" class="sans" font-size="16" font-weight="700">harsanyi — Counterfactual DAG Shapley &amp; Deadweight Pruning</text>
   <rect x="730" y="16" width="202" height="26" rx="13" fill="#2E1065" stroke="#8B5CF6" stroke-width="1"/>
   <text x="831" y="33" text-anchor="middle" fill="#C4B5FD" class="mono" font-size="11" font-weight="700">-43.25% COST · CLONE-SAFE</text>
 
@@ -18,7 +18,7 @@
   <text x="58" y="170" fill="#94A3B8" class="sans" font-size="11">BOTH retrievers simultaneously, collapsing pipeline quality!</text>
 
   <rect x="44" y="204" width="404" height="82" rx="8" fill="#0F172A" stroke="#8B5CF6"/>
-  <text x="58" y="228" fill="#C4B5FD" class="mono" font-size="11.5" font-weight="700">myerson Order-Ideal Möbius Inversion</text>
+  <text x="58" y="228" fill="#C4B5FD" class="mono" font-size="11.5" font-weight="700">harsanyi Order-Ideal Möbius Inversion</text>
   <text x="58" y="250" fill="#CBD5E1" class="sans" font-size="11">Computes exact Harsanyi dividends Δ_v(C) over ancestor-closed</text>
   <text x="58" y="268" fill="#6EE7B7" class="sans" font-size="11">ideals D(G): detects I(web_a, clone) &lt; 0 and keeps exactly one!</text>
 
@@ -33,7 +33,7 @@
   <rect x="560" y="175.5" width="72" height="169.5" rx="4" fill="#8B5CF6"/>
   <text x="596" y="153.5" text-anchor="middle" fill="#C4B5FD" class="mono" font-size="12" font-weight="700">+87.5</text>
   <text x="596" y="167.5" text-anchor="middle" fill="#6EE7B7" class="mono" font-size="10">Cost 22.7</text>
-  <text x="596" y="366" text-anchor="middle" fill="#F8FAFC" class="sans" font-size="12" font-weight="700">myerson</text>
+  <text x="596" y="366" text-anchor="middle" fill="#F8FAFC" class="sans" font-size="12" font-weight="700">harsanyi</text>
 
   <rect x="686" y="208.1" width="72" height="136.9" rx="4" fill="#475569"/>
   <text x="722" y="186.1" text-anchor="middle" fill="#CBD5E1" class="mono" font-size="12" font-weight="700">+70.7</text>

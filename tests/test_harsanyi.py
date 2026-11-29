@@ -1,4 +1,4 @@
-"""Tests for myerson DAG Shapley attribution, interaction indices, and deadweight pruning."""
+"""Tests for harsanyi DAG Shapley attribution, interaction indices, and deadweight pruning."""
 
 from __future__ import annotations
 
@@ -7,28 +7,28 @@ import pickle
 
 import pytest
 
-import myerson
+import harsanyi
 
 
 def test_dag_shapley_axioms_interactions_and_pruning() -> None:
     nodes = [
-        myerson.AgentNode("plan", cost=1.0),
-        myerson.AgentNode("ret_a", cost=3.0, dependencies=["plan"]),
-        myerson.AgentNode("ret_b", cost=3.0, dependencies=["plan"]),
-        myerson.AgentNode("noop", cost=2.0, dependencies=["ret_a"]),
+        harsanyi.AgentNode("plan", cost=1.0),
+        harsanyi.AgentNode("ret_a", cost=3.0, dependencies=["plan"]),
+        harsanyi.AgentNode("ret_b", cost=3.0, dependencies=["plan"]),
+        harsanyi.AgentNode("noop", cost=2.0, dependencies=["ret_a"]),
     ]
-    engine = myerson.AttributionEngine(nodes)
+    engine = harsanyi.AttributionEngine(nodes)
     assert engine.effective_coalition(["ret_a", "noop"]) == []
     assert engine.effective_coalition(["plan", "noop"]) == ["plan"]
 
     obs = [
-        myerson.CoalitionObservation([], 2.0),
-        myerson.CoalitionObservation(["plan"], 12.0),
-        myerson.CoalitionObservation(["plan", "ret_a"], 52.0),
-        myerson.CoalitionObservation(["plan", "ret_b"], 52.0),
-        myerson.CoalitionObservation(["plan", "ret_a", "ret_b"], 52.0),
-        myerson.CoalitionObservation(["plan", "ret_a", "noop"], 52.0),
-        myerson.CoalitionObservation(["plan", "ret_a", "ret_b", "noop"], 52.0),
+        harsanyi.CoalitionObservation([], 2.0),
+        harsanyi.CoalitionObservation(["plan"], 12.0),
+        harsanyi.CoalitionObservation(["plan", "ret_a"], 52.0),
+        harsanyi.CoalitionObservation(["plan", "ret_b"], 52.0),
+        harsanyi.CoalitionObservation(["plan", "ret_a", "ret_b"], 52.0),
+        harsanyi.CoalitionObservation(["plan", "ret_a", "noop"], 52.0),
+        harsanyi.CoalitionObservation(["plan", "ret_a", "ret_b", "noop"], 52.0),
     ]
     rep = engine.attribute_and_prune(obs)
 
@@ -57,24 +57,24 @@ def test_dag_shapley_axioms_interactions_and_pruning() -> None:
 
 def test_synergy_positive_interaction_and_validation() -> None:
     nodes = [
-        myerson.AgentNode("retrieve", cost=1.0),
-        myerson.AgentNode("rerank", cost=1.0),
+        harsanyi.AgentNode("retrieve", cost=1.0),
+        harsanyi.AgentNode("rerank", cost=1.0),
     ]
-    eng = myerson.AttributionEngine(nodes)
+    eng = harsanyi.AttributionEngine(nodes)
     obs = [
-        myerson.CoalitionObservation([], 0.0),
-        myerson.CoalitionObservation(["retrieve"], 5.0),
-        myerson.CoalitionObservation(["rerank"], 0.0),
-        myerson.CoalitionObservation(["retrieve", "rerank"], 35.0),
+        harsanyi.CoalitionObservation([], 0.0),
+        harsanyi.CoalitionObservation(["retrieve"], 5.0),
+        harsanyi.CoalitionObservation(["rerank"], 0.0),
+        harsanyi.CoalitionObservation(["retrieve", "rerank"], 35.0),
     ]
     rep = eng.attribute_and_prune(obs)
     assert rep.interactions[0].interaction > 25.0
     assert rep.max_core_excess <= 1e-12
 
     with pytest.raises(ValueError, match="cycle"):
-        myerson.AttributionEngine(
+        harsanyi.AttributionEngine(
             [
-                myerson.AgentNode("a", dependencies=["b"]),
-                myerson.AgentNode("b", dependencies=["a"]),
+                harsanyi.AgentNode("a", dependencies=["b"]),
+                harsanyi.AgentNode("b", dependencies=["a"]),
             ]
         )

@@ -1,7 +1,7 @@
 """Benchmark: 200 multi-agent 8-node DAG pipelines with hidden free-riders & clone bloat.
 
 Compares:
-  1. `myerson` (Exact DAG Harsanyi/Shapley attribution & ancestor-closed pruning)
+  1. `harsanyi` (Exact DAG Harsanyi/Shapley attribution & ancestor-closed pruning)
   2. Equal Credit + Cost Cutoff (assigns `v(V)/N` credit to every node, keeping `v(V)/N >= c_i`)
   3. Leave-One-Out Ablation (`v(V) - v(sigma(V \\ {i})) >= c_i` — misses redundant clone pairs!)
   4. Unpruned Full Pipeline (executes all 8 agents unconditionally)
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import time
 
-import myerson
+import harsanyi
 
 
 def splitmix64(x: int) -> int:
@@ -60,35 +60,35 @@ def run_benchmark() -> None:
     t_wall0 = time.perf_counter()
     t_lib = time.perf_counter()
     nodes = [
-        myerson.AgentNode("planner", cost=1.5),
-        myerson.AgentNode("web_a", cost=5.5, dependencies=["planner"]),
-        myerson.AgentNode("web_clone", cost=5.8, dependencies=["planner"]),
-        myerson.AgentNode("code_search", cost=5.2, dependencies=["planner"]),
-        myerson.AgentNode("synthesizer", cost=6.0, dependencies=["planner"]),
-        myerson.AgentNode("critic", cost=4.5, dependencies=["synthesizer"]),
-        myerson.AgentNode("style_rewriter", cost=6.5, dependencies=["synthesizer"]),
-        myerson.AgentNode("telemetry_summarizer", cost=5.0, dependencies=["planner"]),
+        harsanyi.AgentNode("planner", cost=1.5),
+        harsanyi.AgentNode("web_a", cost=5.5, dependencies=["planner"]),
+        harsanyi.AgentNode("web_clone", cost=5.8, dependencies=["planner"]),
+        harsanyi.AgentNode("code_search", cost=5.2, dependencies=["planner"]),
+        harsanyi.AgentNode("synthesizer", cost=6.0, dependencies=["planner"]),
+        harsanyi.AgentNode("critic", cost=4.5, dependencies=["synthesizer"]),
+        harsanyi.AgentNode("style_rewriter", cost=6.5, dependencies=["synthesizer"]),
+        harsanyi.AgentNode("telemetry_summarizer", cost=5.0, dependencies=["planner"]),
     ]
     lib_s = time.perf_counter() - t_lib
     costs = {n.id: n.cost for n in nodes}
     all_ids = [n.id for n in nodes]
 
     t_lib = time.perf_counter()
-    engine = myerson.AttributionEngine(nodes)
+    engine = harsanyi.AttributionEngine(nodes)
     ideals = engine.feasible_coalitions()
     lib_s += time.perf_counter() - t_lib
 
     n_workloads = 200
-    workloads_obs: list[tuple[int, list[myerson.CoalitionObservation], dict[frozenset[str], float]]] = []
+    workloads_obs: list[tuple[int, list[harsanyi.CoalitionObservation], dict[frozenset[str], float]]] = []
     for w in range(n_workloads):
         sb = w * 1_000 + 77
         val_map: dict[frozenset[str], float] = {}
-        obs_list: list[myerson.CoalitionObservation] = []
+        obs_list: list[harsanyi.CoalitionObservation] = []
         for members in ideals:
             v = eval_pipeline(set(members), sb)
             val_map[frozenset(members)] = v
             t_lib = time.perf_counter()
-            obs_item = myerson.CoalitionObservation(members, v)
+            obs_item = harsanyi.CoalitionObservation(members, v)
             lib_s += time.perf_counter() - t_lib
             obs_list.append(obs_item)
         workloads_obs.append((sb, obs_list, val_map))
@@ -154,13 +154,13 @@ def run_benchmark() -> None:
     cost_saved_pct = 100.0 * (1.0 - my_cost / full_cost)
     wall_ms = (time.perf_counter() - t_wall0) * 1000.0
     print(
-        f"myerson 8-Agent DAG Attribution & Pruning Benchmark ({n_workloads} workloads, {len(ideals)} ideals/DAG)\n"
+        f"harsanyi 8-Agent DAG Attribution & Pruning Benchmark ({n_workloads} workloads, {len(ideals)} ideals/DAG)\n"
         f"Runtime: {elapsed_ms:.2f} ms\n"
         f"Wall time: {wall_ms:.2f} ms (incl. baselines & data generation)\n"
         f"------------------------------------------------------------------------------------\n"
         f"{'Method':<26} {'Avg Gross Val':>14} {'Avg Agent Cost':>16} {'Avg Net Welfare':>18}\n"
         f"------------------------------------------------------------------------------------\n"
-        f"{'myerson (DAG + Harsanyi)':<26} {my_gross / n_workloads:>14.2f} {my_cost / n_workloads:>16.2f} {my_net / n_workloads:>18.2f}\n"
+        f"{'harsanyi (DAG + Harsanyi)':<26} {my_gross / n_workloads:>14.2f} {my_cost / n_workloads:>16.2f} {my_net / n_workloads:>18.2f}\n"
         f"{'Unpruned Full 8-Agent DAG':<26} {full_gross / n_workloads:>14.2f} {full_cost / n_workloads:>16.2f} {full_net / n_workloads:>18.2f}\n"
         f"{'Equal-Credit Cutoff':<26} {eq_gross / n_workloads:>14.2f} {eq_cost / n_workloads:>16.2f} {eq_net / n_workloads:>18.2f}\n"
         f"{'Leave-One-Out Ablation':<26} {loo_gross / n_workloads:>14.2f} {loo_cost / n_workloads:>16.2f} {loo_net / n_workloads:>18.2f}\n"

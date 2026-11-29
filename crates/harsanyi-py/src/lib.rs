@@ -4,13 +4,13 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyTuple};
 
-use ::myerson as core;
+use ::harsanyi as core;
 
-fn to_py_err(err: core::MyersonError) -> PyErr {
+fn to_py_err(err: core::HarsanyiError) -> PyErr {
     PyValueError::new_err(err.to_string())
 }
 
-#[pyclass(module = "myerson._myerson", frozen)]
+#[pyclass(module = "harsanyi._harsanyi", frozen)]
 #[derive(Clone)]
 pub struct AgentNode {
     pub(crate) inner: core::AgentNode,
@@ -49,7 +49,7 @@ impl AgentNode {
     }
 }
 
-#[pyclass(module = "myerson._myerson", frozen)]
+#[pyclass(module = "harsanyi._harsanyi", frozen)]
 #[derive(Clone)]
 pub struct CoalitionObservation {
     pub(crate) inner: core::CoalitionObservation,
@@ -81,7 +81,7 @@ impl CoalitionObservation {
     }
 }
 
-#[pyclass(module = "myerson._myerson", frozen)]
+#[pyclass(module = "harsanyi._harsanyi", frozen)]
 #[derive(Clone)]
 pub struct PairwiseInteraction {
     inner: core::PairwiseInteraction,
@@ -112,7 +112,7 @@ impl PairwiseInteraction {
     }
 }
 
-#[pyclass(module = "myerson._myerson", frozen)]
+#[pyclass(module = "harsanyi._harsanyi", frozen)]
 #[derive(Clone)]
 pub struct AttributionReport {
     inner: core::AttributionReport,
@@ -203,7 +203,7 @@ impl AttributionReport {
     }
 }
 
-#[pyclass(module = "myerson._myerson", frozen)]
+#[pyclass(module = "harsanyi._harsanyi", frozen)]
 #[derive(Clone)]
 pub struct MonteCarloReport {
     inner: core::MonteCarloReport,
@@ -239,7 +239,7 @@ impl MonteCarloReport {
     }
 }
 
-#[pyclass(module = "myerson._myerson", frozen)]
+#[pyclass(module = "harsanyi._harsanyi", frozen)]
 #[derive(Clone)]
 pub struct AttributionEngine {
     inner: core::AttributionEngine,
@@ -322,7 +322,7 @@ impl AttributionEngine {
 }
 
 #[pymodule]
-fn _myerson(m: &Bound<'_, PyModule>) -> PyResult<()> {
+fn _harsanyi(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<AgentNode>()?;
     m.add_class::<CoalitionObservation>()?;
     m.add_class::<PairwiseInteraction>()?;

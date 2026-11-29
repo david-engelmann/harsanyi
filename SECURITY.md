@@ -2,7 +2,7 @@
 
 ## Scope & Guarantees
 
-`myerson` is a pure-computation mathematical library:
+`harsanyi` is a pure-computation mathematical library:
 - `#![forbid(unsafe_code)]` enforced at compile time in the core Rust crate.
 - Zero network calls, zero subprocess invocations, zero filesystem I/O, and zero telemetry.
 - Strict input validation rejecting `NaN`, `Inf`, and out-of-domain parameters prior to evaluation.
@@ -15,4 +15,4 @@
 
 ## Reporting a Vulnerability
 
-Please report security or soundness issues privately via GitHub Security Advisories on [`david-engelmann/myerson`](https://github.com/david-engelmann/myerson/security/advisories).
+Please report security or soundness issues privately via GitHub Security Advisories on [`david-engelmann/harsanyi`](https://github.com/david-engelmann/harsanyi/security/advisories).

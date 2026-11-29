@@ -1,6 +1,6 @@
 """Counterfactual DAG Shapley credit assignment, interaction indices, and deadweight agent pruning."""
 
-from ._myerson import (
+from ._harsanyi import (
     AgentNode,
     AttributionEngine,
     AttributionReport,

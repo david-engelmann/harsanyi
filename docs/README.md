@@ -12,7 +12,7 @@ This folder documents the `harsanyi` crate and its Python bindings. Every page n
 | [../CHANGELOG.md](../CHANGELOG.md) | Changes by release |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Local checks to run before a pull request |
 
-The API reference for the published crate is also built by docs.rs from the `///` comments in the source.
+Running `cargo doc --no-deps -p harsanyi --open` builds the API reference locally from the `///` comments in the source.
 
 ## How it works
 

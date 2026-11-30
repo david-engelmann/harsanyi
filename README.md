@@ -16,6 +16,63 @@
 
 ---
 
+`harsanyi` credits each agent in a pipeline with its Shapley value computed only over sub-pipelines that can actually run, meaning every member's dependencies are also present, and then finds the runnable sub-pipeline with the highest value minus cost so you can drop the agents outside it.
+
+## Run It
+
+From a fresh clone, with a stable Rust toolchain:
+
+```sh
+git clone https://github.com/david-engelmann/harsanyi
+cd harsanyi
+cargo run -q -p harsanyi --example quickstart
+```
+
+Output:
+
+```text
+Shapley values : {"planner": 29.1, "reranker": 12.1, "retriever": 21.1, "verbose_polisher": 0.09999999999999964}
+Pruned agents  : ["verbose_polisher"]
+Net welfare    : 54.40 -> 57.50
+```
+
+The example is [`crates/harsanyi/examples/quickstart.rs`](./crates/harsanyi/examples/quickstart.rs). It builds a four-agent chain, supplies the observed value of each runnable prefix, and gets back the credit per agent and the pruning decision. The last agent adds 0.4 of value at a cost of 3.5, so it is pruned and net welfare rises.
+
+## Scope
+
+| In scope | Entry point |
+| :--- | :--- |
+| Exact Shapley values restricted to runnable (ancestor-closed) sub-pipelines, from one observed value per runnable sub-pipeline | `AttributionEngine::attribute_and_prune` |
+| Pairwise synergy and redundancy scores, a core stability check and the best sub-pipeline by value minus cost | fields of `AttributionReport` |
+| A cap on how many runnable sub-pipelines the exact path will enumerate, 50,000 by default | `AttributionEngine::with_max_ideals`, `count_ideals_up_to` |
+| Sampled estimates with standard errors and 95% confidence intervals when the cap is exceeded, from a value function instead of a table | `estimate_shapley_owen`, `attribute_with_fallback` |
+| Permutation sampling from an observation table | `estimate_shapley_mc` |
+| Python bindings for the same API | `crates/harsanyi-py` |
+
+| Out of scope | Notes |
+| :--- | :--- |
+| Running agents or measuring their output | You supply the observed values or a value function |
+| Pipelines with cycles | The constructor returns an error |
+| Pipelines with more than 63 agents | The constructor returns an error |
+| Choosing which agents to add | Pruning only removes agents from the pipeline you describe |
+
+## Related Repos
+
+- [`vickrey`](https://github.com/david-engelmann/vickrey) runs procurement auctions and audit escrows for contracted work.
+- [`chow`](https://github.com/david-engelmann/chow) routes work through inspection tiers and spot audits.
+- [`deror`](https://github.com/david-engelmann/deror) allocates shared resources without money.
+- [`pigou`](https://github.com/david-engelmann/pigou) prices congestion and admission for shared resources.
+
+## Docs
+
+- [docs/README.md](./docs/README.md) is the docs index.
+- [docs/api.md](./docs/api.md) covers each public function, its inputs and its result fields.
+- [CHANGELOG.md](./CHANGELOG.md) lists changes by release.
+- [CONTRIBUTING.md](./CONTRIBUTING.md) lists the local checks.
+- [SECURITY.md](./SECURITY.md) covers reporting a vulnerability.
+
+---
+
 ## Why `harsanyi` Exists
 
 In sequential multi-agent pipelines (`Planner -> WebSearch + CloneSearch -> Synthesizer -> Critic + Polisher`), standard Shapley queries nonsensical broken coalitions (running `Critic` without `Planner`), while naive Leave-One-Out ablation simultaneously deletes *both* members of a redundant retriever pair because removing either one alone appears to lose zero value.

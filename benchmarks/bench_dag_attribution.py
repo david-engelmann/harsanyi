@@ -168,6 +168,37 @@ def run_benchmark() -> None:
         f"Execution cost reduced vs Full DAG: {cost_saved_pct:.2f}%"
     )
 
+    # Phase 2: wide-DAG fallback. A 30-agent antichain has 2^30
+    # order ideals, so the exact path is unreachable; the
+    # max_ideals guard refuses it and attribute_with_fallback
+    # switches to the stratified Owen estimator with CIs.
+    wide_nodes = [harsanyi.AgentNode(f"w{i}", cost=1.0) for i in range(30)]
+    wide = harsanyi.AttributionEngine(wide_nodes)
+    weights = {f"w{i}": 2.0 + 6.0 * u01(777 + i) for i in range(30)}
+    synergy_pairs = [(f"w{i}", f"w{i + 1}") for i in range(0, 10, 2)]
+
+    def wide_value(members: list[str]) -> float:
+        active = set(members)
+        total = sum(weights[m] for m in active)
+        total += 15.0 * sum(1 for a, b in synergy_pairs if a in active and b in active)
+        return total
+
+    t_fb = time.perf_counter()
+    outcome = wide.attribute_with_fallback(
+        wide_value, strata=25, samples_per_stratum=40, seed=42
+    )
+    fb_ms = (time.perf_counter() - t_fb) * 1000.0
+    assert isinstance(outcome, harsanyi.OwenReport)
+    mean_hw = sum(
+        (outcome.ci95_upper[a] - outcome.ci95_lower[a]) / 2.0
+        for a in outcome.shapley_estimates
+    ) / len(outcome.shapley_estimates)
+    print(
+        f"Wide 30-agent antichain (2^30 ideals): exact path refused by max_ideals guard; "
+        f"Owen fallback used {outcome.oracle_evaluations} oracle evaluations in {fb_ms:.1f} ms, "
+        f"mean 95% CI half-width {mean_hw:.3f}"
+    )
+
 
 if __name__ == "__main__":
     run_benchmark()

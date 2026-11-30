@@ -38,20 +38,45 @@ Reproduce locally with `./.venv/bin/python benchmarks/bench_dag_attribution.py`:
 
 ```text
 harsanyi 8-Agent DAG Attribution & Pruning Benchmark (200 workloads, 81 ideals/DAG)
+Runtime: 158.20 ms
+Wall time: 475.01 ms (incl. baselines & data generation)
 ------------------------------------------------------------------------------------
 Method                      Avg Gross Val   Avg Agent Cost    Avg Net Welfare
 ------------------------------------------------------------------------------------
-harsanyi (DAG + Harsanyi)           110.16            22.70              87.46
+harsanyi (DAG + Harsanyi)          110.16            22.70              87.46
 Unpruned Full 8-Agent DAG          110.65            40.00              70.65
 Equal-Credit Cutoff                110.65            40.00              70.65
 Leave-One-Out Ablation              69.45            17.20              52.25
 ------------------------------------------------------------------------------------
 Execution cost reduced vs Full DAG: 43.25%
+Wide 30-agent antichain (2^30 ideals): exact path refused by max_ideals guard; Owen fallback used 60000 oracle evaluations in 1110.4 ms, mean 95% CI half-width 0.127
 ```
 
 <!-- bench-provenance:start -->
-> **Library time:** median **49.97 ms** (IQR 46.37–89.26 ms) over 5 runs · wall time 278.30 ms · Apple M3 Max · rustc 1.99.1 (58cf8f9c3 2026-10-13) (Homebrew) · Python 3.12.7 · outcome lines verified identical across all runs · [raw results](./benchmarks/results/latest.json)
+> **Library time:** median **158.20 ms** (IQR 136.16–197.26 ms) over 5 runs · wall time 663.20 ms · AMD EPYC 9D25 (Muse VM, shared) · rustc 1.91.1 · Python 3.12.3 · outcome lines verified identical across all runs · [raw results](./benchmarks/results/latest.json)
 <!-- bench-provenance:end -->
+
+## Wide DAGs: the `max_ideals` Guard and Owen Fallback (0.4.0)
+
+The exact lattice path is bounded by the number of order ideals,
+not the number of agents: a 30-agent chain has 31 ideals and runs
+exactly, while a 30-agent antichain has 2^30 and cannot be
+enumerated at all. Every engine now carries a `max_ideals` cap
+(default 50,000; `AttributionEngine::with_max_ideals` to change
+it, `count_ideals_up_to` to probe a lattice saturatingly). Past
+the cap, enumeration entry points fail with `TooManyIdeals`
+instead of blowing up exponentially.
+
+`attribute_with_fallback(value_fn, ...)` takes a value oracle
+instead of an observation table and routes automatically: exact
+attribution when the ideal count fits the cap, otherwise the
+stratified Owen Monte Carlo estimator — the diagonal derivative
+of the lattice multilinear extension, sampled through the
+interior extension so every oracle call lands on an ideal —
+which returns per-agent estimates with standard errors and 95%
+confidence intervals. On the benchmark's 30-agent antichain the
+fallback prices all 30 agents from 60,000 oracle evaluations
+with a mean CI half-width of 0.127.
 
 ---
 

@@ -4,7 +4,36 @@ All notable changes to `harsanyi` are documented in this file.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-30
+
 ### Added
+- Phase 2 upgrade (brief §5): `max_ideals` order-ideal count
+  guard (`DEFAULT_MAX_IDEALS = 50_000`, `with_max_ideals`
+  constructor, saturating `count_ideals_up_to`) replacing the
+  old 20-node enumeration gate — the binding resource is the
+  ideal count, so a 30-node chain (31 ideals) now runs exactly
+  while a 30-node antichain (2^30 ideals) refuses fast with the
+  new `TooManyIdeals` error. Automatic fallback:
+  `estimate_shapley_owen` (stratified Owen Monte Carlo over the
+  lattice multilinear extension, sampled through the interior
+  extension `w(S) = v(largest ideal in S)` so every oracle call
+  lands on an ideal) returns estimates with standard errors and
+  95% CIs, and `attribute_with_fallback` routes between the
+  exact solver and the estimator on the same cap, taking a
+  value oracle instead of an exponential observation table.
+  Oracles in `crates/harsanyi/tests/phase2_owen.rs`: capped
+  counting vs enumeration on 40 random DAGs, guard separation
+  of chain vs antichain at n = 30, Owen vs exact on 12 random
+  games, fallback routing both ways (the wide branch checked
+  against the symmetric truth `v(S) = |S|^2` on a 30-agent
+  antichain), and 95% CI coverage across 60 seeds. One design
+  correction is recorded: an ancestor-cone marginal form was
+  implemented first and failed the exact-solver oracle on
+  dependent DAGs; the interior-extension form replaced it and
+  passes. Benchmark refreshed with a wide-antichain fallback
+  leg (60,000 oracle evaluations, mean CI half-width 0.127).
+  Test counts: **16 Rust** (1 unit + 15 integration),
+  **13 Python**.
 - Phase 1 correctness hardening (brief §5, gates G1–G4): brute-force
   permutation Shapley oracle vs the exact solver on 1,000 random DAG
   games (agreement to 1e-9), Shapley axiom checks (efficiency,

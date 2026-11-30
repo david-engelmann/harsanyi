@@ -51,6 +51,19 @@ const SNAP_HARSANYI: &[u8; 4] = b"MY01";
 const MAX_EXACT_NODES: usize = 20;
 const TIE_EPS: f64 = 1e-12;
 
+/// Default cap on the number of order ideals the exact lattice
+/// path will enumerate, count, and Möbius-invert. The binding
+/// resource is the ideal count, not the node count: a 30-node
+/// chain has 31 ideals and runs exactly, while a 20-node
+/// antichain has 1,048,576 and must fall back to sampling.
+/// Engines built with [`AttributionEngine::with_max_ideals`]
+/// carry their own cap.
+pub const DEFAULT_MAX_IDEALS: usize = 50_000;
+
+fn default_max_ideals() -> usize {
+    DEFAULT_MAX_IDEALS
+}
+
 /// Typed errors returned by `harsanyi` constructors, attribution solvers, and pruners.
 #[derive(Debug, Clone, PartialEq, Error)]
 pub enum HarsanyiError {
@@ -80,6 +93,13 @@ pub enum HarsanyiError {
     MissingCoalitionObservation(Vec<String>),
     #[error("num_permutations must be >= 1 (got {0})")]
     InvalidPermutationCount(usize),
+    #[error("order-ideal count exceeds the engine's max_ideals cap of {limit}; raise the cap or use the Owen Monte Carlo fallback")]
+    TooManyIdeals { limit: usize },
+    #[error("Owen estimator requires strata >= 1 and samples_per_stratum >= 2 (got strata={strata}, samples_per_stratum={samples_per_stratum})")]
+    InvalidOwenParams {
+        strata: usize,
+        samples_per_stratum: usize,
+    },
     #[error("corrupted binary state snapshot: {0}")]
     CorruptedSnapshot(&'static str),
 }
@@ -206,11 +226,38 @@ pub struct AttributionEngine {
     topo_order: Vec<usize>,
     /// Bitmask of strict + reflexive ancestors for each node `i` (when `n <= 63`).
     ancestor_masks: Vec<u64>,
+    /// Cap on the order-ideal count for the exact lattice path;
+    /// see [`DEFAULT_MAX_IDEALS`]. Not persisted in snapshots.
+    #[serde(default = "default_max_ideals")]
+    max_ideals: usize,
 }
 
 impl AttributionEngine {
-    /// Construct and validate an [`AttributionEngine`] over a pipeline DAG.
+    /// Construct and validate an [`AttributionEngine`] over a pipeline DAG,
+    /// with the default exact-path ideal cap [`DEFAULT_MAX_IDEALS`].
     pub fn new(nodes: Vec<AgentNode>) -> Result<Self, HarsanyiError> {
+        Self::build(nodes, DEFAULT_MAX_IDEALS)
+    }
+
+    /// Construct an engine with a custom exact-path ideal cap.
+    /// The exact path refuses with [`HarsanyiError::TooManyIdeals`]
+    /// once the DAG's order-ideal count exceeds `max_ideals`;
+    /// [`Self::attribute_with_fallback`] switches to the Owen
+    /// Monte Carlo estimator at the same threshold.
+    pub fn with_max_ideals(
+        nodes: Vec<AgentNode>,
+        max_ideals: usize,
+    ) -> Result<Self, HarsanyiError> {
+        Self::build(nodes, max_ideals)
+    }
+
+    /// The engine's exact-path ideal cap.
+    #[must_use]
+    pub fn max_ideals(&self) -> usize {
+        self.max_ideals
+    }
+
+    fn build(nodes: Vec<AgentNode>, max_ideals: usize) -> Result<Self, HarsanyiError> {
         if nodes.is_empty() {
             return Err(HarsanyiError::EmptyNodes);
         }
@@ -267,6 +314,7 @@ impl AttributionEngine {
             node_index,
             topo_order,
             ancestor_masks,
+            max_ideals,
         })
     }
 
@@ -346,6 +394,35 @@ impl AttributionEngine {
         out
     }
 
+    /// Count the DAG's order ideals, saturating at `cap + 1`: the
+    /// return value is the exact count when it is `<= cap`, and
+    /// `cap + 1` (a strict lower bound) once the count exceeds the
+    /// cap, at which point the traversal stops early. Counting
+    /// visits only valid ideals, so the cost is proportional to
+    /// `min(ideal count, cap)`, never to `2^n`.
+    #[must_use]
+    pub fn count_ideals_up_to(&self, cap: u64) -> u64 {
+        let mut count = 0u64;
+        self.count_backtrack(0, 0, cap, &mut count);
+        count
+    }
+
+    fn count_backtrack(&self, pos: usize, current_mask: u64, cap: u64, count: &mut u64) {
+        if *count > cap {
+            return;
+        }
+        if pos == self.topo_order.len() {
+            *count += 1;
+            return;
+        }
+        let u = self.topo_order[pos];
+        self.count_backtrack(pos + 1, current_mask, cap, count);
+        let strict_anc = self.ancestor_masks[u] & !(1u64 << u);
+        if (current_mask & strict_anc) == strict_anc {
+            self.count_backtrack(pos + 1, current_mask | (1u64 << u), cap, count);
+        }
+    }
+
     /// Enumerate all ancestor-closed coalitions $\mathcal{D}(G)$ via backtracking over topological order
     /// (visits ONLY valid ideals without scanning $2^N$ infeasible subsets!).
     pub fn feasible_coalitions(&self) -> Result<Vec<Vec<String>>, HarsanyiError> {
@@ -354,9 +431,10 @@ impl AttributionEngine {
     }
 
     fn enumerate_closed_masks(&self) -> Result<Vec<u64>, HarsanyiError> {
-        let n = self.nodes.len();
-        if n > MAX_EXACT_NODES {
-            return Err(HarsanyiError::TooManyNodesForExact(n));
+        if self.count_ideals_up_to(self.max_ideals as u64) > self.max_ideals as u64 {
+            return Err(HarsanyiError::TooManyIdeals {
+                limit: self.max_ideals,
+            });
         }
         let mut ideals = Vec::new();
         self.backtrack_ideals(0, 0u64, &mut ideals);
@@ -743,6 +821,190 @@ impl AttributionEngine {
         }
         Self::new(nodes)
     }
+}
+
+/// Stratified Owen Monte Carlo Shapley report with 95% confidence
+/// intervals, produced by [`AttributionEngine::estimate_shapley_owen`]
+/// when the order-ideal lattice is too large to enumerate.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OwenReport {
+    pub shapley_estimates: BTreeMap<String, f64>,
+    pub standard_errors: BTreeMap<String, f64>,
+    pub ci95_lower: BTreeMap<String, f64>,
+    pub ci95_upper: BTreeMap<String, f64>,
+    pub net_contributions: BTreeMap<String, f64>,
+    pub strata: usize,
+    pub samples_per_stratum: usize,
+    pub oracle_evaluations: usize,
+}
+
+/// Outcome of [`AttributionEngine::attribute_with_fallback`]: the
+/// exact lattice report when the ideal count fits the engine's
+/// cap, the Owen estimate when it does not.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum AttributionOutcome {
+    Exact(AttributionReport),
+    Estimated(OwenReport),
+}
+
+impl AttributionEngine {
+    /// Stratified Owen (multilinear-extension) Monte Carlo estimator
+    /// for Myerson-DAG Shapley values, driven by a value oracle over
+    /// ancestor-closed coalitions instead of a full observation
+    /// table, so it runs on DAGs whose ideal lattice cannot be
+    /// enumerated (wide graphs at `n = 30` and beyond).
+    ///
+    /// The estimator integrates the diagonal derivative of the
+    /// game's multilinear extension over the ideal lattice,
+    /// `F(x) = sum_C Delta(C) prod_{i in C} x_i` (the extension
+    /// whose Owen value is exactly the dividend Shapley value the
+    /// exact solver computes). At level `q` each sample includes
+    /// every agent independently with probability `q`, forming a
+    /// set `R`; agent `i`'s marginal is scored through the
+    /// interior extension `w(S) = v(largest ideal inside S)` as
+    /// `w(R + i) - w(R - i)`, which keeps every oracle call on an
+    /// order ideal. Stratifying `q` over `strata` equal intervals
+    /// and averaging within strata gives per-agent standard
+    /// errors and 95% confidence intervals from the stratified
+    /// variance.
+    pub fn estimate_shapley_owen(
+        &self,
+        value: &dyn Fn(&[String]) -> f64,
+        strata: usize,
+        samples_per_stratum: usize,
+        seed: u64,
+    ) -> Result<OwenReport, HarsanyiError> {
+        if strata == 0 || samples_per_stratum < 2 {
+            return Err(HarsanyiError::InvalidOwenParams {
+                strata,
+                samples_per_stratum,
+            });
+        }
+        let n = self.nodes.len();
+        let evals = std::cell::Cell::new(0usize);
+        // Interior extension: evaluate the oracle on the largest
+        // ideal contained in `mask`, found by repeatedly dropping
+        // members whose ancestors are not all present.
+        let oracle = |mask: u64| -> Result<f64, HarsanyiError> {
+            let mut inner = mask;
+            loop {
+                let mut rest = inner;
+                let mut dropped = false;
+                while rest != 0 {
+                    let i = rest.trailing_zeros() as usize;
+                    if (inner & self.ancestor_masks[i]) != self.ancestor_masks[i] {
+                        inner &= !(1u64 << i);
+                        dropped = true;
+                    }
+                    rest &= rest - 1;
+                }
+                if !dropped {
+                    break;
+                }
+            }
+            evals.set(evals.get() + 1);
+            let v = value(&self.mask_to_ids(inner));
+            if !v.is_finite() {
+                return Err(HarsanyiError::InvalidCoalitionValue(v));
+            }
+            Ok(v)
+        };
+
+        let mut rng_state = seed ^ 0x3C6E_F372_FE94_F82B;
+        let k_f = strata as f64;
+        let mut est = vec![0.0_f64; n];
+        let mut var_sum = vec![0.0_f64; n];
+        for k in 0..strata {
+            let mut mean = vec![0.0_f64; n];
+            let mut m2 = vec![0.0_f64; n];
+            for s in 0..samples_per_stratum {
+                let q = (k as f64 + next_unit(&mut rng_state)) / k_f;
+                let mut r_mask = 0u64;
+                for i in 0..n {
+                    if next_unit(&mut rng_state) <= q {
+                        r_mask |= 1u64 << i;
+                    }
+                }
+                let count_f = (s + 1) as f64;
+                for i in 0..n {
+                    let marg = oracle(r_mask | (1u64 << i))? - oracle(r_mask & !(1u64 << i))?;
+                    let delta = marg - mean[i];
+                    mean[i] += delta / count_f;
+                    let delta2 = marg - mean[i];
+                    m2[i] += delta * delta2;
+                }
+            }
+            let s_f = samples_per_stratum as f64;
+            for i in 0..n {
+                est[i] += mean[i] / k_f;
+                var_sum[i] += (m2[i] / (s_f - 1.0)) / s_f;
+            }
+        }
+
+        let mut shapley_estimates = BTreeMap::new();
+        let mut standard_errors = BTreeMap::new();
+        let mut ci95_lower = BTreeMap::new();
+        let mut ci95_upper = BTreeMap::new();
+        let mut net_contributions = BTreeMap::new();
+        for (i, node) in self.nodes.iter().enumerate() {
+            let se = (var_sum[i] / (k_f * k_f)).sqrt();
+            shapley_estimates.insert(node.id.clone(), est[i]);
+            standard_errors.insert(node.id.clone(), se);
+            ci95_lower.insert(node.id.clone(), est[i] - 1.96 * se);
+            ci95_upper.insert(node.id.clone(), est[i] + 1.96 * se);
+            net_contributions.insert(node.id.clone(), est[i] - node.cost);
+        }
+        Ok(OwenReport {
+            shapley_estimates,
+            standard_errors,
+            ci95_lower,
+            ci95_upper,
+            net_contributions,
+            strata,
+            samples_per_stratum,
+            oracle_evaluations: evals.get(),
+        })
+    }
+
+    /// Attribute with automatic fallback: when the DAG's ideal
+    /// count fits the engine's `max_ideals` cap, evaluate the
+    /// oracle on every ideal and run the exact lattice solver;
+    /// when it does not, switch to the stratified Owen estimator.
+    /// Either way the caller supplies only a value oracle, never
+    /// an exponential observation table.
+    pub fn attribute_with_fallback(
+        &self,
+        value: &dyn Fn(&[String]) -> f64,
+        strata: usize,
+        samples_per_stratum: usize,
+        seed: u64,
+    ) -> Result<AttributionOutcome, HarsanyiError> {
+        if self.count_ideals_up_to(self.max_ideals as u64) <= self.max_ideals as u64 {
+            let ideals = self.enumerate_closed_masks()?;
+            let mut observations = Vec::with_capacity(ideals.len());
+            for &m in &ideals {
+                let members = self.mask_to_ids(m);
+                let v = value(&members);
+                observations.push(CoalitionObservation::new(members, v)?);
+            }
+            Ok(AttributionOutcome::Exact(
+                self.attribute_and_prune(&observations)?,
+            ))
+        } else {
+            Ok(AttributionOutcome::Estimated(self.estimate_shapley_owen(
+                value,
+                strata,
+                samples_per_stratum,
+                seed,
+            )?))
+        }
+    }
+}
+
+#[inline]
+fn next_unit(state: &mut u64) -> f64 {
+    *state = splitmix64_step(*state);
+    (*state >> 11) as f64 / (1u64 << 53) as f64
 }
 
 #[inline]

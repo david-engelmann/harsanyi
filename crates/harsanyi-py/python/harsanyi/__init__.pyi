@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any, final
 
 __all__ = [
@@ -7,6 +7,7 @@ __all__ = [
     "AttributionReport",
     "CoalitionObservation",
     "MonteCarloReport",
+    "OwenReport",
     "PairwiseInteraction",
 ]
 
@@ -90,8 +91,35 @@ class MonteCarloReport:
     def __repr__(self) -> str: ...
 
 @final
+class OwenReport:
+    @property
+    def shapley_estimates(self) -> dict[str, float]: ...
+    @property
+    def standard_errors(self) -> dict[str, float]: ...
+    @property
+    def ci95_lower(self) -> dict[str, float]: ...
+    @property
+    def ci95_upper(self) -> dict[str, float]: ...
+    @property
+    def net_contributions(self) -> dict[str, float]: ...
+    @property
+    def strata(self) -> int: ...
+    @property
+    def samples_per_stratum(self) -> int: ...
+    @property
+    def oracle_evaluations(self) -> int: ...
+    def __repr__(self) -> str: ...
+
+@final
 class AttributionEngine:
     def __new__(cls, nodes: Sequence[AgentNode]) -> AttributionEngine: ...
+    @staticmethod
+    def with_max_ideals(
+        nodes: Sequence[AgentNode], max_ideals: int
+    ) -> AttributionEngine: ...
+    @property
+    def max_ideals(self) -> int: ...
+    def count_ideals_up_to(self, cap: int) -> int: ...
     def effective_coalition(self, coalition: Sequence[str]) -> list[str]: ...
     def feasible_coalitions(self) -> list[list[str]]: ...
     def attribute_and_prune(
@@ -103,6 +131,20 @@ class AttributionEngine:
         num_permutations: int = 2000,
         seed: int = 42,
     ) -> MonteCarloReport: ...
+    def estimate_shapley_owen(
+        self,
+        value_fn: Callable[[list[str]], float],
+        strata: int = 25,
+        samples_per_stratum: int = 40,
+        seed: int = 42,
+    ) -> OwenReport: ...
+    def attribute_with_fallback(
+        self,
+        value_fn: Callable[[list[str]], float],
+        strata: int = 25,
+        samples_per_stratum: int = 40,
+        seed: int = 42,
+    ) -> AttributionReport | OwenReport: ...
     def to_bytes(self) -> bytes: ...
     @staticmethod
     def from_bytes(bytes: bytes) -> AttributionEngine: ...

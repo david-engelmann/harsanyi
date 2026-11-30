@@ -178,3 +178,74 @@ def test_node_and_observation_accessors() -> None:
     assert obs.value == 3.25
     with pytest.raises(ValueError):
         harsanyi.AgentNode("bad", cost=float("nan"))
+
+
+def test_max_ideals_guard_separates_chain_from_antichain() -> None:
+    chain_nodes = [
+        harsanyi.AgentNode(
+            f"a{i}", cost=1.0, dependencies=[f"a{i - 1}"] if i else []
+        )
+        for i in range(30)
+    ]
+    chain = harsanyi.AttributionEngine(chain_nodes)
+    assert chain.count_ideals_up_to(10**9) == 31
+    assert len(chain.feasible_coalitions()) == 31
+
+    anti = harsanyi.AttributionEngine(
+        [harsanyi.AgentNode(f"a{i}", cost=1.0) for i in range(30)]
+    )
+    assert anti.count_ideals_up_to(1000) == 1001
+    with pytest.raises(ValueError, match="max_ideals"):
+        anti.feasible_coalitions()
+
+    capped = harsanyi.AttributionEngine.with_max_ideals(
+        [harsanyi.AgentNode(f"a{i}", cost=1.0) for i in range(10)], 100
+    )
+    assert capped.max_ideals == 100
+    with pytest.raises(ValueError):
+        capped.feasible_coalitions()
+
+
+def test_owen_estimator_and_fallback_branches() -> None:
+    nodes = [
+        harsanyi.AgentNode("plan", cost=1.0),
+        harsanyi.AgentNode("ret_a", cost=3.0, dependencies=["plan"]),
+        harsanyi.AgentNode("ret_b", cost=3.0, dependencies=["plan"]),
+        harsanyi.AgentNode("noop", cost=2.0, dependencies=["ret_a"]),
+    ]
+    engine = harsanyi.AttributionEngine(nodes)
+    values = {
+        tuple(sorted(c)): float(3 * len(c) + (7 if "noop" in c else 0))
+        for c in engine.feasible_coalitions()
+    }
+
+    def oracle(members: list[str]) -> float:
+        return values[tuple(sorted(members))]
+
+    observations = [
+        harsanyi.CoalitionObservation(list(c), v) for c, v in values.items()
+    ]
+    exact = engine.attribute_and_prune(observations)
+    est = engine.estimate_shapley_owen(oracle, strata=25, samples_per_stratum=60, seed=5)
+    for agent, phi in exact.shapley_values.items():
+        assert abs(est.shapley_estimates[agent] - phi) <= (
+            4.0 * est.standard_errors[agent] + 0.75
+        )
+        assert est.ci95_lower[agent] <= est.shapley_estimates[agent] <= est.ci95_upper[agent]
+
+    small = engine.attribute_with_fallback(oracle, strata=5, samples_per_stratum=5, seed=1)
+    assert isinstance(small, harsanyi.AttributionReport)
+    assert small.shapley_values == exact.shapley_values
+
+    anti = harsanyi.AttributionEngine(
+        [harsanyi.AgentNode(f"a{i}", cost=0.0) for i in range(25)]
+    )
+    wide = anti.attribute_with_fallback(
+        lambda members: float(len(members) ** 2),
+        strata=25,
+        samples_per_stratum=40,
+        seed=99,
+    )
+    assert isinstance(wide, harsanyi.OwenReport)
+    for agent, e in wide.shapley_estimates.items():
+        assert abs(e - 25.0) <= 4.0 * wide.standard_errors[agent] + 1.0

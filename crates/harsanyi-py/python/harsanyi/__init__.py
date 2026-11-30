@@ -6,6 +6,7 @@ from ._harsanyi import (
     AttributionReport,
     CoalitionObservation,
     MonteCarloReport,
+    OwenReport,
     PairwiseInteraction,
 )
 
@@ -15,5 +16,6 @@ __all__ = [
     "AttributionReport",
     "CoalitionObservation",
     "MonteCarloReport",
+    "OwenReport",
     "PairwiseInteraction",
 ]

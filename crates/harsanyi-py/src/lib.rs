@@ -241,6 +241,62 @@ impl MonteCarloReport {
 
 #[pyclass(module = "harsanyi._harsanyi", frozen)]
 #[derive(Clone)]
+pub struct OwenReport {
+    inner: core::OwenReport,
+}
+
+#[pymethods]
+impl OwenReport {
+    #[getter]
+    fn shapley_estimates(&self) -> BTreeMap<String, f64> {
+        self.inner.shapley_estimates.clone()
+    }
+
+    #[getter]
+    fn standard_errors(&self) -> BTreeMap<String, f64> {
+        self.inner.standard_errors.clone()
+    }
+
+    #[getter]
+    fn ci95_lower(&self) -> BTreeMap<String, f64> {
+        self.inner.ci95_lower.clone()
+    }
+
+    #[getter]
+    fn ci95_upper(&self) -> BTreeMap<String, f64> {
+        self.inner.ci95_upper.clone()
+    }
+
+    #[getter]
+    fn net_contributions(&self) -> BTreeMap<String, f64> {
+        self.inner.net_contributions.clone()
+    }
+
+    #[getter]
+    fn strata(&self) -> usize {
+        self.inner.strata
+    }
+
+    #[getter]
+    fn samples_per_stratum(&self) -> usize {
+        self.inner.samples_per_stratum
+    }
+
+    #[getter]
+    fn oracle_evaluations(&self) -> usize {
+        self.inner.oracle_evaluations
+    }
+
+    fn __repr__(&self) -> String {
+        format!(
+            "OwenReport(strata={}, samples_per_stratum={}, oracle_evaluations={})",
+            self.inner.strata, self.inner.samples_per_stratum, self.inner.oracle_evaluations
+        )
+    }
+}
+
+#[pyclass(module = "harsanyi._harsanyi", frozen)]
+#[derive(Clone)]
 pub struct AttributionEngine {
     inner: core::AttributionEngine,
 }
@@ -252,6 +308,23 @@ impl AttributionEngine {
         let core_nodes = nodes.into_iter().map(|n| n.inner).collect();
         let inner = core::AttributionEngine::new(core_nodes).map_err(to_py_err)?;
         Ok(Self { inner })
+    }
+
+    #[staticmethod]
+    fn with_max_ideals(nodes: Vec<AgentNode>, max_ideals: usize) -> PyResult<Self> {
+        let core_nodes = nodes.into_iter().map(|n| n.inner).collect();
+        let inner =
+            core::AttributionEngine::with_max_ideals(core_nodes, max_ideals).map_err(to_py_err)?;
+        Ok(Self { inner })
+    }
+
+    #[getter]
+    fn max_ideals(&self) -> usize {
+        self.inner.max_ideals()
+    }
+
+    fn count_ideals_up_to(&self, cap: u64) -> u64 {
+        self.inner.count_ideals_up_to(cap)
     }
 
     fn effective_coalition(&self, coalition: Vec<String>) -> PyResult<Vec<String>> {
@@ -296,6 +369,60 @@ impl AttributionEngine {
         Ok(MonteCarloReport { inner })
     }
 
+    #[pyo3(signature = (value_fn, strata=25, samples_per_stratum=40, seed=42))]
+    fn estimate_shapley_owen(
+        &self,
+        value_fn: Py<PyAny>,
+        strata: usize,
+        samples_per_stratum: usize,
+        seed: u64,
+    ) -> PyResult<OwenReport> {
+        let oracle = |members: &[String]| -> f64 {
+            Python::with_gil(|py| {
+                value_fn
+                    .call1(py, (members.to_vec(),))
+                    .and_then(|r| r.extract::<f64>(py))
+                    .unwrap_or(f64::NAN)
+            })
+        };
+        let inner = self
+            .inner
+            .estimate_shapley_owen(&oracle, strata, samples_per_stratum, seed)
+            .map_err(to_py_err)?;
+        Ok(OwenReport { inner })
+    }
+
+    #[pyo3(signature = (value_fn, strata=25, samples_per_stratum=40, seed=42))]
+    fn attribute_with_fallback(
+        &self,
+        py: Python<'_>,
+        value_fn: Py<PyAny>,
+        strata: usize,
+        samples_per_stratum: usize,
+        seed: u64,
+    ) -> PyResult<Py<PyAny>> {
+        let oracle = |members: &[String]| -> f64 {
+            Python::with_gil(|py| {
+                value_fn
+                    .call1(py, (members.to_vec(),))
+                    .and_then(|r| r.extract::<f64>(py))
+                    .unwrap_or(f64::NAN)
+            })
+        };
+        let outcome = self
+            .inner
+            .attribute_with_fallback(&oracle, strata, samples_per_stratum, seed)
+            .map_err(to_py_err)?;
+        match outcome {
+            core::AttributionOutcome::Exact(inner) => {
+                Ok(Py::new(py, AttributionReport { inner })?.into_any())
+            }
+            core::AttributionOutcome::Estimated(inner) => {
+                Ok(Py::new(py, OwenReport { inner })?.into_any())
+            }
+        }
+    }
+
     fn to_bytes<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
         PyBytes::new(py, &self.inner.to_bytes())
     }
@@ -328,6 +455,7 @@ fn _harsanyi(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PairwiseInteraction>()?;
     m.add_class::<AttributionReport>()?;
     m.add_class::<MonteCarloReport>()?;
+    m.add_class::<OwenReport>()?;
     m.add_class::<AttributionEngine>()?;
     Ok(())
 }

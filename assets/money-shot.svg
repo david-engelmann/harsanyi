@@ -4,7 +4,7 @@
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   </style>
   <rect width="960" height="440" rx="16" fill="#0B0F17" stroke="#1E293B" stroke-width="1.5"/>
-  <text x="28" y="35" fill="#F8FAFC" class="sans" font-size="16" font-weight="700">harsanyi — Counterfactual DAG Shapley &amp; Deadweight Pruning</text>
+  <text x="28" y="35" fill="#F8FAFC" class="sans" font-size="16" font-weight="700">harsanyi, Counterfactual DAG Shapley &amp; Deadweight Pruning</text>
   <rect x="730" y="16" width="202" height="26" rx="13" fill="#2E1065" stroke="#8B5CF6" stroke-width="1"/>
   <text x="831" y="33" text-anchor="middle" fill="#C4B5FD" class="mono" font-size="11" font-weight="700">-43.25% COST · CLONE-SAFE</text>
 
@@ -23,7 +23,7 @@
   <text x="58" y="268" fill="#6EE7B7" class="sans" font-size="11">ideals D(G): detects I(web_a, clone) &lt; 0 and keeps exactly one!</text>
 
   <text x="44" y="324" fill="#E2E8F0" class="mono" font-size="11">✓ Efficiency: Σ φ_i = v(V) - v(∅)   ✓ Null-Player: φ(noop) = 0</text>
-  <text x="44" y="352" fill="#94A3B8" class="mono" font-size="11">✓ Exports Karma shares directly to deror &amp; brierbook</text>
+  <text x="44" y="352" fill="#94A3B8" class="mono" font-size="11">✓ Reports normalized karma_shares for splitting a budget</text>
 
   <!-- Right Card -->
   <rect x="490" y="54" width="446" height="362" rx="12" fill="#111827" stroke="#1F2937"/>

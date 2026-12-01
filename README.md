@@ -6,9 +6,7 @@
 
 **Counterfactual DAG Shapley credit assignment, 2nd-order Shapley–Taylor synergy/redundancy matrices, and deadweight subagent pruning.**
 
-[![Crates.io](https://img.shields.io/crates/v/harsanyi.svg?style=flat-square&logo=rust)](https://crates.io/crates/harsanyi)
-[![PyPI](https://img.shields.io/pypi/v/harsanyi.svg?style=flat-square&logo=python&logoColor=white)](https://pypi.org/project/harsanyi/)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20(abi3)-3776AB?style=flat-square&logo=python&logoColor=white)](https://pypi.org/project/harsanyi/)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20(abi3)-3776AB?style=flat-square&logo=python&logoColor=white)](./crates/harsanyi-py/pyproject.toml)
 [![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-10B981?style=flat-square&logo=rust)](./crates/harsanyi/src/lib.rs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square)](./LICENSE)
 
@@ -37,6 +35,32 @@ Net welfare    : 54.40 -> 57.50
 ```
 
 The example is [`crates/harsanyi/examples/quickstart.rs`](./crates/harsanyi/examples/quickstart.rs). It builds a four-agent chain, supplies the observed value of each runnable prefix, and gets back the credit per agent and the pruning decision. The last agent adds 0.4 of value at a cost of 3.5, so it is pruned and net welfare rises.
+
+### From Python
+
+The crate is not on PyPI yet, so the Python module is built from the clone into a virtual environment.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install maturin
+maturin develop --release --manifest-path crates/harsanyi-py/Cargo.toml
+```
+
+Then, with that environment active:
+
+```sh
+python examples/quickstart.py
+```
+
+Output:
+
+```text
+Shapley values: {'planner': 29.1, 'reranker': 12.1, 'retriever': 21.1, 'verbose_polisher': 0.1}
+Pruned agents : ['verbose_polisher'] | Net welfare: 54.40 -> 57.50
+```
+
+[`examples/quickstart.py`](./examples/quickstart.py) runs the same four-agent chain through the bindings.
 
 ## Scope
 
@@ -85,7 +109,13 @@ In sequential multi-agent pipelines (`Planner -> WebSearch + CloneSearch -> Synt
 
 ## Live Terminal Session
 
-![harsanyi live terminal session](./assets/demo.svg)
+![harsanyi benchmark terminal capture](./assets/demo.svg)
+
+This image is the benchmark's real output. [`docs/demo/capture.py`](./docs/demo/capture.py) runs the command and draws what it prints, so the image can be refreshed after a change. With the virtual environment from the Python run above active, run
+
+```sh
+python docs/demo/capture.py --out assets/demo.svg --title "harsanyi DAG attribution benchmark" --shown-command "python benchmarks/bench_dag_attribution.py" -- python benchmarks/bench_dag_attribution.py
+```
 
 ---
 
@@ -141,8 +171,8 @@ with a mean CI half-width of 0.127.
 
 | Library | Mechanism | Production Problem Solved |
 | :--- | :--- | :--- |
-| [**`assize`**](https://github.com/david-engelmann/assize) | Costly State Verification & Bellman Cascades | Routes noisy inspection tiers & Stackelberg spot audits (`-75.0%` cost vs. static cutoff). |
-| [**`ville`**](https://github.com/david-engelmann/ville) | Anytime-Valid Betting E-Processes & A/B | Sequential evals, drift detectors & `e-BH` FDR (`-63.6%` samples, valid $\alpha \le 5\%$). |
+| [**`chow`**](https://github.com/david-engelmann/chow) | Costly State Verification & Bellman Cascades | Routes noisy inspection tiers & Stackelberg spot audits (`-75.0%` cost vs. static cutoff). |
+| [**`wald`**](https://github.com/david-engelmann/wald) | Anytime-Valid Betting E-Processes & A/B | Sequential evals, drift detectors & `e-BH` FDR (`-63.6%` samples, valid $\alpha \le 5\%$). |
 | [**`brierbook`**](https://github.com/david-engelmann/brierbook) | Cholesky Correlation LMSR & Truth Serum | Discounts correlated LLM judge clones + small-$N$ RBTS (`82.2%` vs. `63.0%` majority vote). |
 | [**`kantor`**](https://github.com/david-engelmann/kantor) | Picard Min-Cut & Shadow-Price Context Compiler | Exact DAG ancestor closures with KV-cache & spam pricing (`100.3%` util @ `19.0%` cost). |
 | [**`deror`**](https://github.com/david-engelmann/deror) | Karma Clearinghouse, Bundles & Cycle Netting | Non-monetary Gale-Shapley / Walrasian locks & deadlock swaps (`1.0 ep` p99, `0` lockouts). |

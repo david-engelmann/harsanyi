@@ -180,7 +180,7 @@ Wide 30-agent antichain (2^30 ideals): exact path refused by max_ideals guard; O
 ```
 
 <!-- bench-provenance:start -->
-> **Library time:** median **158.20 ms** (IQR 136.16–197.26 ms) over 5 runs · wall time 663.20 ms · AMD EPYC 9D25 (Muse VM, shared) · rustc 1.91.1 · Python 3.12.3 · outcome lines verified identical across all runs · [raw results](./benchmarks/results/latest.json)
+> **Library time:** median **158.20 ms** (IQR 136.16 to 197.26 ms) over 5 runs · wall time 663.20 ms · AMD EPYC 9D25 (shared VM) · rustc 1.91.1 · Python 3.12.3 · outcome lines verified identical across all runs · [raw results](./benchmarks/results/latest.json)
 <!-- bench-provenance:end -->
 
 ## Wide DAGs: the `max_ideals` Guard and Owen Fallback (0.4.0)

@@ -1,10 +1,10 @@
 <div align="center">
 
-![harsanyi — Counterfactual DAG Shapley & Pruning](./assets/banner.jpg)
+![harsanyi, counterfactual DAG Shapley and pruning](./assets/banner.jpg)
 
 # harsanyi
 
-**Counterfactual DAG Shapley credit assignment, 2nd-order Shapley–Taylor synergy/redundancy matrices, and deadweight subagent pruning.**
+**Counterfactual DAG Shapley credit assignment, 2nd-order Shapley-Taylor synergy/redundancy matrices, and deadweight subagent pruning.**
 
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20(abi3)-3776AB?style=flat-square&logo=python&logoColor=white)](./crates/harsanyi-py/pyproject.toml)
 [![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-10B981?style=flat-square&logo=rust)](./crates/harsanyi/src/lib.rs)
@@ -101,7 +101,7 @@ Pruned agents : ['verbose_polisher'] | Net welfare: 54.40 -> 57.50
 
 In sequential multi-agent pipelines (`Planner -> WebSearch + CloneSearch -> Synthesizer -> Critic + Polisher`), standard Shapley queries nonsensical broken coalitions (running `Critic` without `Planner`), while naive Leave-One-Out ablation simultaneously deletes *both* members of a redundant retriever pair because removing either one alone appears to lose zero value.
 
-`harsanyi` restricts coalition games to **ancestor-closed order ideals** $\mathcal{D}(G)$, computes exact Harsanyi dividends $\Delta_v(C)$ via Möbius inversion, extracts **2nd-order Shapley–Taylor synergy/redundancy indices** $I_{ij}$, checks Core stability, and prunes deadweight bloat cleanly.
+`harsanyi` restricts coalition games to **ancestor-closed order ideals** $\mathcal{D}(G)$, computes exact Harsanyi dividends $\Delta_v(C)$ via Möbius inversion, extracts **2nd-order Shapley-Taylor synergy/redundancy indices** $I_{ij}$, checks Core stability, and prunes deadweight bloat cleanly.
 
 ![harsanyi DAG attribution money shot](./assets/money-shot.svg)
 
@@ -177,13 +177,31 @@ instead of blowing up exponentially.
 `attribute_with_fallback(value_fn, ...)` takes a value oracle
 instead of an observation table and routes automatically: exact
 attribution when the ideal count fits the cap, otherwise the
-stratified Owen Monte Carlo estimator — the diagonal derivative
-of the lattice multilinear extension, sampled through the
-interior extension so every oracle call lands on an ideal —
-which returns per-agent estimates with standard errors and 95%
+stratified Owen Monte Carlo estimator, which takes the diagonal
+derivative of the lattice multilinear extension and samples it
+through the interior extension so every oracle call lands on an
+ideal. It returns per-agent estimates with standard errors and 95%
 confidence intervals. On the benchmark's 30-agent antichain the
 fallback prices all 30 agents from 60,000 oracle evaluations
 with a mean CI half-width of 0.127.
+
+[`examples/wide_dag_fallback.py`](./examples/wide_dag_fallback.py) counts ideals for a 30-agent chain and for 30 independent agents, then runs `attribute_with_fallback` on 8 independent agents under a cap of 100 ideals, with a value function whose Shapley values are known. With the virtual environment from [From Python](#from-python) active, run
+
+```sh
+python examples/wide_dag_fallback.py
+```
+
+Output:
+
+```text
+30-agent chain ideals: 31
+30 independent agents ideals: more than 100,000
+8 independent agents: 256 ideals, cap 100
+Owen fallback, 16000 oracle evaluations
+  a0: estimate 1.988, 95% CI [1.938, 2.038], true 2.000
+  a1: estimate 2.996, 95% CI [2.944, 3.048], true 3.000
+  a2: estimate 3.000, 95% CI [3.000, 3.000], true 3.000
+```
 
 ---
 
@@ -209,4 +227,4 @@ Each library implements one mechanism for one decision an autonomous agent syste
 ---
 ## License
 
-MIT License — Copyright (c) 2026 David Engelmann. See [LICENSE](./LICENSE).
+MIT License. Copyright (c) 2026 David Engelmann. See [LICENSE](./LICENSE).

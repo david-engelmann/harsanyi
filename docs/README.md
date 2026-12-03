@@ -8,6 +8,8 @@ This folder documents the `harsanyi` crate and its Python bindings. Every page n
 | [../README.md](../README.md) | What the crate does, a run from a clone with its real output, and the scope table |
 | [../crates/harsanyi/examples/quickstart.rs](../crates/harsanyi/examples/quickstart.rs) | The Rust example shown in the README |
 | [../examples/quickstart.py](../examples/quickstart.py) | The same flow through the Python bindings |
+| [../examples/wide_dag_fallback.py](../examples/wide_dag_fallback.py) | Ideal counts for a chain and for independent agents, and the Owen fallback checked against known Shapley values |
+| [../crates/harsanyi/tests/phase2_owen.rs](../crates/harsanyi/tests/phase2_owen.rs) | Tests for the `max_ideals` guard and the Owen estimator |
 | [../benchmarks/bench_dag_attribution.py](../benchmarks/bench_dag_attribution.py) | The benchmark script, with recorded results in [../benchmarks/results/latest.json](../benchmarks/results/latest.json) |
 | [demo/capture.py](./demo/capture.py) | Renders a real command's output to an SVG, used for [../assets/demo.svg](../assets/demo.svg) |
 | [../CHANGELOG.md](../CHANGELOG.md) | Changes by release |

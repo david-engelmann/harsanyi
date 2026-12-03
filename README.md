@@ -119,6 +119,24 @@ python docs/demo/capture.py --out assets/demo.svg --title "harsanyi DAG attribut
 
 ---
 
+## Installation
+
+### Python (`PyPI` — prebuilt `abi3` wheels)
+
+```bash
+pip install harsanyi
+# or with uv:
+uv add harsanyi
+```
+
+### Rust (`crates.io` — zero Python dependencies)
+
+```bash
+cargo add harsanyi
+```
+
+---
+
 ## Benchmark: 200 Eight-Agent DAG Workloads
 
 Reproduce locally with `./.venv/bin/python benchmarks/bench_dag_attribution.py`:

@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 //! Counterfactual DAG Shapley credit assignment (Myerson 1977 / Gilles–Owen–van den Brink
 //! conjunctive permission games), exact Harsanyi dividend Möbius inversion on ancestor-closed
 //! coalitions, 2nd-order Shapley–Taylor synergy/redundancy matrices, and deadweight agent pruning.
@@ -48,7 +49,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 const SNAP_HARSANYI: &[u8; 4] = b"MY01";
-const MAX_EXACT_NODES: usize = 20;
+const MAX_DAG_NODES: usize = 63;
 const TIE_EPS: f64 = 1e-12;
 
 /// Default cap on the number of order ideals the exact lattice
@@ -71,7 +72,9 @@ pub enum HarsanyiError {
     #[error("pipeline requires at least one agent node")]
     EmptyNodes,
     /// The pipeline has more than 63 nodes, the most a 64-bit coalition mask can hold. Holds the node count.
-    #[error("exact lattice attribution supports at most {MAX_EXACT_NODES} nodes (got {0}); use antithetic MC for larger graphs")]
+    #[error(
+        "pipeline DAG supports at most {MAX_DAG_NODES} nodes for 64-bit coalition masks (got {0})"
+    )]
     TooManyNodesForExact(usize),
     /// An agent node id is empty or only whitespace.
     #[error("agent node id must be non-empty")]
@@ -84,13 +87,23 @@ pub enum HarsanyiError {
     UnknownNodeId(String),
     /// Node `node` lists a dependency `dep` that is not a node in the pipeline.
     #[error("unknown dependency '{dep}' on node '{node}'")]
-    UnknownDependency { node: String, dep: String },
+    UnknownDependency {
+        /// Dependent node id.
+        node: String,
+        /// Missing dependency id.
+        dep: String,
+    },
     /// The dependency graph has a cycle. Holds the id of a node on it.
     #[error("pipeline dependency graph contains a cycle involving '{0}'")]
     CyclicGraph(String),
     /// Node `id` has a cost `value` that is negative, NaN or infinite.
     #[error("invalid cost for node '{id}': {value} (must be finite and >= 0)")]
-    InvalidCost { id: String, value: f64 },
+    InvalidCost {
+        /// Node id.
+        id: String,
+        /// Cost value given.
+        value: f64,
+    },
     /// A coalition observation has a value that is NaN or infinite.
     #[error("invalid coalition value: {0} (must be finite)")]
     InvalidCoalitionValue(f64),
@@ -108,7 +121,10 @@ pub enum HarsanyiError {
     InvalidPermutationCount(usize),
     /// The DAG has more order ideals than the engine's `max_ideals` cap (`limit`), so the exact lattice path refuses to enumerate them.
     #[error("order-ideal count exceeds the engine's max_ideals cap of {limit}; raise the cap or use the Owen Monte Carlo fallback")]
-    TooManyIdeals { limit: usize },
+    TooManyIdeals {
+        /// Configured order-ideal cap.
+        limit: usize,
+    },
     /// The Owen estimator needs `strata >= 1` and `samples_per_stratum >= 2`.
     #[error("Owen estimator requires strata >= 1 and samples_per_stratum >= 2 (got strata={strata}, samples_per_stratum={samples_per_stratum})")]
     InvalidOwenParams {
@@ -298,7 +314,7 @@ impl AttributionEngine {
         if nodes.is_empty() {
             return Err(HarsanyiError::EmptyNodes);
         }
-        if nodes.len() > 63 {
+        if nodes.len() > MAX_DAG_NODES {
             return Err(HarsanyiError::TooManyNodesForExact(nodes.len()));
         }
 

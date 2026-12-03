@@ -4,6 +4,9 @@ All notable changes to `harsanyi` are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- `HarsanyiError::TooManyNodesForExact`: corrected the `Display` message from the stale 20-node constant to the enforced 63-node 64-bit mask cap.
+
 ### Changed
 - Upgraded `harsanyi-py` Python bindings from `pyo3 0.24` to `pyo3 0.30.1` (`abi3-py39`), added `docs/` API reference and index, and refreshed `assets/demo.svg` via `docs/demo/capture.py`.
 

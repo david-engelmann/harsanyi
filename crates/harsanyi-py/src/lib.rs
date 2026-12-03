@@ -1,3 +1,6 @@
+#![warn(missing_docs)]
+//! Python bindings for the `harsanyi` DAG credit attribution and pruning engine.
+
 use std::collections::BTreeMap;
 
 use pyo3::exceptions::PyValueError;
@@ -10,6 +13,7 @@ fn to_py_err(err: core::HarsanyiError) -> PyErr {
     PyValueError::new_err(err.to_string())
 }
 
+/// One step in a pipeline DAG, with its execution cost and required upstream dependencies.
 #[pyclass(module = "harsanyi._harsanyi", frozen, from_py_object)]
 #[derive(Clone)]
 pub struct AgentNode {
@@ -49,6 +53,7 @@ impl AgentNode {
     }
 }
 
+/// Measured gross value of one ancestor-closed subset of pipeline nodes.
 #[pyclass(module = "harsanyi._harsanyi", frozen, from_py_object)]
 #[derive(Clone)]
 pub struct CoalitionObservation {
@@ -81,6 +86,7 @@ impl CoalitionObservation {
     }
 }
 
+/// Pairwise Shapley-Taylor interaction index between two pipeline nodes.
 #[pyclass(module = "harsanyi._harsanyi", frozen, from_py_object)]
 #[derive(Clone)]
 pub struct PairwiseInteraction {
@@ -112,6 +118,7 @@ impl PairwiseInteraction {
     }
 }
 
+/// Exact order-ideal Harsanyi attribution, pairwise interactions, core check, and optimal sub-DAG pruning report.
 #[pyclass(module = "harsanyi._harsanyi", frozen, from_py_object)]
 #[derive(Clone)]
 pub struct AttributionReport {
@@ -203,6 +210,7 @@ impl AttributionReport {
     }
 }
 
+/// Antithetic permutation Monte Carlo Shapley estimate and standard errors.
 #[pyclass(module = "harsanyi._harsanyi", frozen, from_py_object)]
 #[derive(Clone)]
 pub struct MonteCarloReport {
@@ -239,6 +247,7 @@ impl MonteCarloReport {
     }
 }
 
+/// Stratified antithetic Owen multilinear Shapley estimate with 95% confidence intervals.
 #[pyclass(module = "harsanyi._harsanyi", frozen, from_py_object)]
 #[derive(Clone)]
 pub struct OwenReport {
@@ -295,6 +304,7 @@ impl OwenReport {
     }
 }
 
+/// Ancestor-closed DAG attribution and deadweight pruning engine.
 #[pyclass(module = "harsanyi._harsanyi", frozen, from_py_object)]
 #[derive(Clone)]
 pub struct AttributionEngine {

@@ -249,3 +249,12 @@ def test_owen_estimator_and_fallback_branches() -> None:
     assert isinstance(wide, harsanyi.OwenReport)
     for agent, e in wide.shapley_estimates.items():
         assert abs(e - 25.0) <= 4.0 * wide.standard_errors[agent] + 1.0
+
+
+def test_too_many_nodes_reports_63_limit() -> None:
+    import pytest
+    from harsanyi import AgentNode, AttributionEngine
+
+    nodes = [AgentNode(f"n_{i}", cost=0.1) for i in range(64)]
+    with pytest.raises(ValueError, match="at most 63 nodes"):
+        AttributionEngine(nodes)

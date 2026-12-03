@@ -121,19 +121,17 @@ python docs/demo/capture.py --out assets/demo.svg --title "harsanyi DAG attribut
 
 ## Installation
 
-### Python (`PyPI` — prebuilt `abi3` wheels)
+The `harsanyi` crate and Python package are not published to crates.io or PyPI yet, so install from the GitHub repository.
+
+### Rust (from git, no Python dependencies)
 
 ```bash
-pip install harsanyi
-# or with uv:
-uv add harsanyi
+cargo add harsanyi --git https://github.com/david-engelmann/harsanyi
 ```
 
-### Rust (`crates.io` — zero Python dependencies)
+### Python (build from a clone)
 
-```bash
-cargo add harsanyi
-```
+The bindings build with [maturin](https://www.maturin.rs/) inside a virtual environment, as shown in [From Python](#from-python) above. They are built as `abi3` for Python 3.9 and newer.
 
 ---
 

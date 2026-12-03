@@ -4,6 +4,10 @@ All notable changes to `harsanyi` are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- Upgraded `harsanyi-py` Python bindings from `pyo3 0.24` to `pyo3 0.30.1` (`abi3-py39`), added `docs/` API reference and index, and refreshed `assets/demo.svg` via `docs/demo/capture.py`.
+
+
 ## [0.4.0] - 2026-11-30
 
 ### Added

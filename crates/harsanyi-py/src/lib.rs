@@ -10,7 +10,7 @@ fn to_py_err(err: core::HarsanyiError) -> PyErr {
     PyValueError::new_err(err.to_string())
 }
 
-#[pyclass(module = "harsanyi._harsanyi", frozen)]
+#[pyclass(module = "harsanyi._harsanyi", frozen, from_py_object)]
 #[derive(Clone)]
 pub struct AgentNode {
     pub(crate) inner: core::AgentNode,
@@ -49,7 +49,7 @@ impl AgentNode {
     }
 }
 
-#[pyclass(module = "harsanyi._harsanyi", frozen)]
+#[pyclass(module = "harsanyi._harsanyi", frozen, from_py_object)]
 #[derive(Clone)]
 pub struct CoalitionObservation {
     pub(crate) inner: core::CoalitionObservation,
@@ -81,7 +81,7 @@ impl CoalitionObservation {
     }
 }
 
-#[pyclass(module = "harsanyi._harsanyi", frozen)]
+#[pyclass(module = "harsanyi._harsanyi", frozen, from_py_object)]
 #[derive(Clone)]
 pub struct PairwiseInteraction {
     inner: core::PairwiseInteraction,
@@ -112,7 +112,7 @@ impl PairwiseInteraction {
     }
 }
 
-#[pyclass(module = "harsanyi._harsanyi", frozen)]
+#[pyclass(module = "harsanyi._harsanyi", frozen, from_py_object)]
 #[derive(Clone)]
 pub struct AttributionReport {
     inner: core::AttributionReport,
@@ -203,7 +203,7 @@ impl AttributionReport {
     }
 }
 
-#[pyclass(module = "harsanyi._harsanyi", frozen)]
+#[pyclass(module = "harsanyi._harsanyi", frozen, from_py_object)]
 #[derive(Clone)]
 pub struct MonteCarloReport {
     inner: core::MonteCarloReport,
@@ -239,7 +239,7 @@ impl MonteCarloReport {
     }
 }
 
-#[pyclass(module = "harsanyi._harsanyi", frozen)]
+#[pyclass(module = "harsanyi._harsanyi", frozen, from_py_object)]
 #[derive(Clone)]
 pub struct OwenReport {
     inner: core::OwenReport,
@@ -295,7 +295,7 @@ impl OwenReport {
     }
 }
 
-#[pyclass(module = "harsanyi._harsanyi", frozen)]
+#[pyclass(module = "harsanyi._harsanyi", frozen, from_py_object)]
 #[derive(Clone)]
 pub struct AttributionEngine {
     inner: core::AttributionEngine,
@@ -345,7 +345,7 @@ impl AttributionEngine {
         let core_obs: Vec<core::CoalitionObservation> =
             observations.into_iter().map(|o| o.inner).collect();
         let inner = py
-            .allow_threads(|| self.inner.attribute_and_prune(&core_obs))
+            .detach(|| self.inner.attribute_and_prune(&core_obs))
             .map_err(to_py_err)?;
         Ok(AttributionReport { inner })
     }
@@ -361,7 +361,7 @@ impl AttributionEngine {
         let core_obs: Vec<core::CoalitionObservation> =
             observations.into_iter().map(|o| o.inner).collect();
         let inner = py
-            .allow_threads(|| {
+            .detach(|| {
                 self.inner
                     .estimate_shapley_mc(&core_obs, num_permutations, seed)
             })
@@ -378,7 +378,7 @@ impl AttributionEngine {
         seed: u64,
     ) -> PyResult<OwenReport> {
         let oracle = |members: &[String]| -> f64 {
-            Python::with_gil(|py| {
+            Python::attach(|py| {
                 value_fn
                     .call1(py, (members.to_vec(),))
                     .and_then(|r| r.extract::<f64>(py))
@@ -402,7 +402,7 @@ impl AttributionEngine {
         seed: u64,
     ) -> PyResult<Py<PyAny>> {
         let oracle = |members: &[String]| -> f64 {
-            Python::with_gil(|py| {
+            Python::attach(|py| {
                 value_fn
                     .call1(py, (members.to_vec(),))
                     .and_then(|r| r.extract::<f64>(py))

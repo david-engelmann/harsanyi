@@ -62,6 +62,24 @@ Pruned agents : ['verbose_polisher'] | Net welfare: 54.40 -> 57.50
 
 [`examples/quickstart.py`](./examples/quickstart.py) runs the same four-agent chain through the bindings.
 
+[`examples/monte_carlo.py`](./examples/monte_carlo.py) builds a planner with two overlapping retrievers and a formatter, trims a coalition with `effective_coalition`, and compares `estimate_shapley_mc` over 4,000 orderings with the exact values from `attribute_and_prune`.
+
+```sh
+python examples/monte_carlo.py
+```
+
+Output:
+
+```text
+effective coalition of [planner, formatter, retriever_b]: ['planner', 'retriever_b']
+7 runnable coalitions observed
+permutations evaluated: 4000
+  planner      exact  21.333  estimate  21.346, standard error 0.047
+  retriever_a  exact   5.333  estimate   5.295, standard error 0.046
+  retriever_b  exact   3.333  estimate   3.298, standard error 0.042
+  formatter    exact   2.000  estimate   2.061, standard error 0.031
+```
+
 ## Scope
 
 | In scope | Entry point |

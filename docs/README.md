@@ -5,10 +5,14 @@ This folder documents the `harsanyi` crate and its Python bindings. Every page n
 | Page | What it covers |
 | :--- | :--- |
 | [api.md](./api.md) | Each public type and function, its inputs, its result fields and the errors it returns |
+| [how-it-works.md](./how-it-works.md) | Dividends, Shapley values and pruning worked by hand for the quickstart chain and the `monte_carlo.py` DAG, with a block that prints each result |
+| [../examples/README.md](../examples/README.md) | An index of the examples |
 | [../README.md](../README.md) | What the crate does, a run from a clone with its real output, and the scope table |
 | [../crates/harsanyi/examples/quickstart.rs](../crates/harsanyi/examples/quickstart.rs) | The Rust example shown in the README |
 | [../examples/quickstart.py](../examples/quickstart.py) | The same flow through the Python bindings |
+| [../examples/monte_carlo.py](../examples/monte_carlo.py) | `effective_coalition`, and `estimate_shapley_mc` with standard errors next to the exact values |
 | [../examples/wide_dag_fallback.py](../examples/wide_dag_fallback.py) | Ideal counts for a chain and for independent agents, and the Owen fallback checked against known Shapley values |
+| [../examples/redundant_retrievers.py](../examples/redundant_retrievers.py) | Credit, interactions, pruning and the core check for two redundant retrievers, explained in [../examples/README.md](../examples/README.md#redundant-retrievers) |
 | [../crates/harsanyi/tests/phase2_owen.rs](../crates/harsanyi/tests/phase2_owen.rs) | Tests for the `max_ideals` guard and the Owen estimator |
 | [../benchmarks/bench_dag_attribution.py](../benchmarks/bench_dag_attribution.py) | The benchmark script, with recorded results in [../benchmarks/results/latest.json](../benchmarks/results/latest.json) |
 | [demo/capture.py](./demo/capture.py) | Renders a real command's output to an SVG, used for [../assets/demo.svg](../assets/demo.svg) |

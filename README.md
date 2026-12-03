@@ -62,6 +62,24 @@ Pruned agents : ['verbose_polisher'] | Net welfare: 54.40 -> 57.50
 
 [`examples/quickstart.py`](./examples/quickstart.py) runs the same four-agent chain through the bindings.
 
+[`examples/monte_carlo.py`](./examples/monte_carlo.py) builds a planner with two overlapping retrievers and a formatter, trims a coalition with `effective_coalition`, and compares `estimate_shapley_mc` over 4,000 orderings with the exact values from `attribute_and_prune`.
+
+```sh
+python examples/monte_carlo.py
+```
+
+Output:
+
+```text
+effective coalition of [planner, formatter, retriever_b]: ['planner', 'retriever_b']
+7 runnable coalitions observed
+permutations evaluated: 4000
+  planner      exact  21.333  estimate  21.346, standard error 0.047
+  retriever_a  exact   5.333  estimate   5.295, standard error 0.046
+  retriever_b  exact   3.333  estimate   3.298, standard error 0.042
+  formatter    exact   2.000  estimate   2.061, standard error 0.031
+```
+
 ## Scope
 
 | In scope | Entry point |
@@ -91,6 +109,8 @@ Pruned agents : ['verbose_polisher'] | Net welfare: 54.40 -> 57.50
 
 - [docs/README.md](./docs/README.md) is the docs index.
 - [docs/api.md](./docs/api.md) covers each public function, its inputs and its result fields.
+- [docs/how-it-works.md](./docs/how-it-works.md) works the quickstart chain and an overlapping-retriever DAG by hand.
+- [examples/README.md](./examples/README.md) lists the examples and what each one shows.
 - [CHANGELOG.md](./CHANGELOG.md) lists changes by release.
 - [CONTRIBUTING.md](./CONTRIBUTING.md) lists the local checks.
 - [SECURITY.md](./SECURITY.md) covers reporting a vulnerability.
@@ -160,7 +180,7 @@ Wide 30-agent antichain (2^30 ideals): exact path refused by max_ideals guard; O
 ```
 
 <!-- bench-provenance:start -->
-> **Library time:** median **158.20 ms** (IQR 136.16–197.26 ms) over 5 runs · wall time 663.20 ms · AMD EPYC 9D25 (Muse VM, shared) · rustc 1.91.1 · Python 3.12.3 · outcome lines verified identical across all runs · [raw results](./benchmarks/results/latest.json)
+> **Library time:** median **158.20 ms** (IQR 136.16 to 197.26 ms) over 5 runs · wall time 663.20 ms · AMD EPYC 9D25 (shared VM) · rustc 1.91.1 · Python 3.12.3 · outcome lines verified identical across all runs · [raw results](./benchmarks/results/latest.json)
 <!-- bench-provenance:end -->
 
 ## Wide DAGs: the `max_ideals` Guard and Owen Fallback (0.4.0)

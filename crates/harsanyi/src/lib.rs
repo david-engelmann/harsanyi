@@ -67,39 +67,57 @@ fn default_max_ideals() -> usize {
 /// Typed errors returned by `harsanyi` constructors, attribution solvers, and pruners.
 #[derive(Debug, Clone, PartialEq, Error)]
 pub enum HarsanyiError {
+    /// The pipeline has no agent nodes.
     #[error("pipeline requires at least one agent node")]
     EmptyNodes,
+    /// The pipeline has more than 63 nodes, the most a 64-bit coalition mask can hold. Holds the node count.
     #[error("exact lattice attribution supports at most {MAX_EXACT_NODES} nodes (got {0}); use antithetic MC for larger graphs")]
     TooManyNodesForExact(usize),
+    /// An agent node id is empty or only whitespace.
     #[error("agent node id must be non-empty")]
     EmptyNodeId,
+    /// Two agent nodes share this id.
     #[error("duplicate agent node id: '{0}'")]
     DuplicateNodeId(String),
+    /// This id does not name a node in the pipeline.
     #[error("unknown agent node id: '{0}'")]
     UnknownNodeId(String),
+    /// Node `node` lists a dependency `dep` that is not a node in the pipeline.
     #[error("unknown dependency '{dep}' on node '{node}'")]
     UnknownDependency { node: String, dep: String },
+    /// The dependency graph has a cycle. Holds the id of a node on it.
     #[error("pipeline dependency graph contains a cycle involving '{0}'")]
     CyclicGraph(String),
+    /// Node `id` has a cost `value` that is negative, NaN or infinite.
     #[error("invalid cost for node '{id}': {value} (must be finite and >= 0)")]
     InvalidCost { id: String, value: f64 },
+    /// A coalition observation has a value that is NaN or infinite.
     #[error("invalid coalition value: {0} (must be finite)")]
     InvalidCoalitionValue(f64),
+    /// An observed coalition includes an agent but not all of that agent's dependencies, so it cannot run. Holds its members.
     #[error("coalition {0:?} is not ancestor-closed under DAG dependencies")]
     CoalitionNotAncestorClosed(Vec<String>),
+    /// The same coalition was observed more than once. Holds its members.
     #[error("duplicate coalition observation for {0:?}")]
     DuplicateCoalitionObservation(Vec<String>),
+    /// No observation was given for this runnable coalition. Exact attribution needs a value for every one. Holds its members.
     #[error("missing feasible ancestor-closed coalition observation for {0:?}")]
     MissingCoalitionObservation(Vec<String>),
+    /// `num_permutations` was 0. Holds the value given.
     #[error("num_permutations must be >= 1 (got {0})")]
     InvalidPermutationCount(usize),
+    /// The DAG has more order ideals than the engine's `max_ideals` cap (`limit`), so the exact lattice path refuses to enumerate them.
     #[error("order-ideal count exceeds the engine's max_ideals cap of {limit}; raise the cap or use the Owen Monte Carlo fallback")]
     TooManyIdeals { limit: usize },
+    /// The Owen estimator needs `strata >= 1` and `samples_per_stratum >= 2`.
     #[error("Owen estimator requires strata >= 1 and samples_per_stratum >= 2 (got strata={strata}, samples_per_stratum={samples_per_stratum})")]
     InvalidOwenParams {
+        /// Number of strata requested.
         strata: usize,
+        /// Samples per stratum requested.
         samples_per_stratum: usize,
     },
+    /// A binary snapshot passed to `from_bytes` could not be decoded. Holds the reason.
     #[error("corrupted binary state snapshot: {0}")]
     CorruptedSnapshot(&'static str),
 }
@@ -131,8 +149,11 @@ impl NeumaierSum {
 /// Agent or tool node in an execution pipeline DAG $G = (V, E)$.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AgentNode {
+    /// Unique, non-empty node id.
     pub id: String,
+    /// Cost of running this agent, finite and `>= 0`. Pruning weighs it against the value the agent adds.
     pub cost: f64,
+    /// Ids of the nodes this agent needs. A coalition can include this agent only if it includes all of them.
     pub dependencies: Vec<String>,
 }
 
@@ -161,11 +182,14 @@ impl AgentNode {
 /// Characteristic value $v(C)$ observed for an ancestor-closed sub-pipeline $C \in \mathcal{D}(G)$.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CoalitionObservation {
+    /// Ids of the agents in the coalition, in any order.
     pub members: Vec<String>,
+    /// Observed value of running only these agents. Must be finite.
     pub value: f64,
 }
 
 impl CoalitionObservation {
+    /// Construct a [`CoalitionObservation`], rejecting a value that is NaN or infinite.
     pub fn new(members: Vec<String>, value: f64) -> Result<Self, HarsanyiError> {
         if !value.is_finite() {
             return Err(HarsanyiError::InvalidCoalitionValue(value));
@@ -177,8 +201,11 @@ impl CoalitionObservation {
 /// Pairwise Shapley–Taylor 2nd-order interaction entry (`> 0` synergy, `< 0` redundancy).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PairwiseInteraction {
+    /// First agent of the pair.
     pub agent_a: String,
+    /// Second agent of the pair.
     pub agent_b: String,
+    /// Second-order interaction value, positive when the pair is worth more together and negative when they overlap.
     pub interaction: f64,
 }
 
@@ -199,11 +226,17 @@ pub struct AttributionReport {
     pub optimal_coalition: Vec<String>,
     /// Agents pruned when moving from full pipeline $V$ to $C^*$.
     pub pruned_ids: Vec<String>,
+    /// Observed value of the full pipeline.
     pub full_gross_value: f64,
+    /// Sum of every agent's cost.
     pub full_total_cost: f64,
+    /// `full_gross_value` minus `full_total_cost`.
     pub full_net_welfare: f64,
+    /// Observed value of `optimal_coalition`.
     pub optimal_gross_value: f64,
+    /// Sum of the costs of the agents in `optimal_coalition`.
     pub optimal_total_cost: f64,
+    /// `optimal_gross_value` minus `optimal_total_cost`, the highest value minus cost of any runnable sub-pipeline.
     pub optimal_net_welfare: f64,
     /// Maximum sub-coalitional blocking excess `max_{C in D(G)} ((v(C) - v(empty)) - sum_{i in C} phi_i)` (`<= 0` iff Shapley lies in the Core!).
     pub max_core_excess: f64,
@@ -212,9 +245,13 @@ pub struct AttributionReport {
 /// Monte Carlo Shapley estimate with empirical standard errors from antithetic `SplitMix64` permutations.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MonteCarloReport {
+    /// Estimated Shapley value per agent, the mean marginal contribution over sampled orderings that respect the DAG.
     pub shapley_estimates: BTreeMap<String, f64>,
+    /// Standard error of each estimate, from the spread across antithetic pairs.
     pub standard_errors: BTreeMap<String, f64>,
+    /// Each estimate minus the agent's cost.
     pub net_contributions: BTreeMap<String, f64>,
+    /// Number of orderings sampled. Orderings come in antithetic pairs, so an odd request is rounded up by one.
     pub permutations_evaluated: usize,
 }
 
@@ -339,6 +376,7 @@ impl AttributionEngine {
         Ok(())
     }
 
+    /// The agent nodes this engine was built with.
     #[must_use]
     pub fn nodes(&self) -> &[AgentNode] {
         &self.nodes
@@ -828,13 +866,21 @@ impl AttributionEngine {
 /// when the order-ideal lattice is too large to enumerate.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OwenReport {
+    /// Estimated Shapley value per agent.
     pub shapley_estimates: BTreeMap<String, f64>,
+    /// Standard error of each estimate.
     pub standard_errors: BTreeMap<String, f64>,
+    /// Lower end of each 95% interval, the estimate minus 1.96 standard errors.
     pub ci95_lower: BTreeMap<String, f64>,
+    /// Upper end of each 95% interval, the estimate plus 1.96 standard errors.
     pub ci95_upper: BTreeMap<String, f64>,
+    /// Each estimate minus the agent's cost.
     pub net_contributions: BTreeMap<String, f64>,
+    /// Number of equal-width strata the inclusion probability was split into.
     pub strata: usize,
+    /// Samples drawn in each stratum.
     pub samples_per_stratum: usize,
+    /// Number of times the value function was called.
     pub oracle_evaluations: usize,
 }
 
@@ -843,7 +889,9 @@ pub struct OwenReport {
 /// cap, the Owen estimate when it does not.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum AttributionOutcome {
+    /// The ideal count fit under the cap, so the exact lattice report was computed.
     Exact(AttributionReport),
+    /// The ideal count exceeded the cap, so the stratified Owen estimate was used.
     Estimated(OwenReport),
 }
 

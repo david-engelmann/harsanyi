@@ -1,6 +1,6 @@
 <div align="center">
 
-![harsanyi, counterfactual DAG Shapley and pruning](./assets/banner.jpg)
+![harsanyi, counterfactual DAG Shapley and pruning](./assets/banner.svg)
 
 # harsanyi
 

@@ -5,6 +5,8 @@ This folder documents the `harsanyi` crate and its Python bindings. Every page n
 | Page | What it covers |
 | :--- | :--- |
 | [api.md](./api.md) | Each public type and function, its inputs, its result fields and the errors it returns |
+| [how-it-works.md](./how-it-works.md) | Dividends, Shapley values and pruning worked by hand for the quickstart chain and the `monte_carlo.py` DAG, with a block that prints each result |
+| [../examples/README.md](../examples/README.md) | An index of the examples |
 | [../README.md](../README.md) | What the crate does, a run from a clone with its real output, and the scope table |
 | [../crates/harsanyi/examples/quickstart.rs](../crates/harsanyi/examples/quickstart.rs) | The Rust example shown in the README |
 | [../examples/quickstart.py](../examples/quickstart.py) | The same flow through the Python bindings |

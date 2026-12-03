@@ -109,6 +109,8 @@ permutations evaluated: 4000
 
 - [docs/README.md](./docs/README.md) is the docs index.
 - [docs/api.md](./docs/api.md) covers each public function, its inputs and its result fields.
+- [docs/how-it-works.md](./docs/how-it-works.md) works the quickstart chain and an overlapping-retriever DAG by hand.
+- [examples/README.md](./examples/README.md) lists the examples and what each one shows.
 - [CHANGELOG.md](./CHANGELOG.md) lists changes by release.
 - [CONTRIBUTING.md](./CONTRIBUTING.md) lists the local checks.
 - [SECURITY.md](./SECURITY.md) covers reporting a vulnerability.

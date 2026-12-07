@@ -1,49 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-label="harsanyi DAG Shapley attribution money shot">
-  <style>
-    .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  </style>
-  <rect width="960" height="440" rx="16" fill="#0B0F17" stroke="#1E293B" stroke-width="1.5"/>
-  <text x="28" y="35" fill="#F8FAFC" class="sans" font-size="16" font-weight="700">harsanyi, Counterfactual DAG Shapley &amp; Deadweight Pruning</text>
-  <rect x="730" y="16" width="202" height="26" rx="13" fill="#2E1065" stroke="#8B5CF6" stroke-width="1"/>
-  <text x="831" y="33" text-anchor="middle" fill="#C4B5FD" class="mono" font-size="11" font-weight="700">-43.25% COST · CLONE-SAFE</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 480" width="1120" height="480" role="img" aria-label="harsanyi pipeline cost and clone-safe pruning">
+  <rect width="1120" height="480" rx="16" fill="#0B1120"/>
+  <text x="28" y="38" fill="#F8FAFC" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="20" font-weight="700">harsanyi: Cut 43% of Pipeline Cost While Keeping 99.6% of Quality</text>
+  <text x="28" y="61" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="13">200 eight-agent workflows containing redundant clones and no-op steps (benchmarks/results/latest.json)</text>
+  <rect x="873" y="20" width="219" height="32" rx="16" fill="#064E3B" fill-opacity="0.55" stroke="#10B981" stroke-width="1.2"/>
+  <text x="982.5" y="40" text-anchor="middle" fill="#6EE7B7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700" letter-spacing="0.4">-43.3% COST · CLONE-SAFE</text>
 
-  <!-- Left Card -->
-  <rect x="24" y="54" width="446" height="362" rx="12" fill="#111827" stroke="#1F2937"/>
-  <text x="44" y="80" fill="#E2E8F0" class="sans" font-size="12.5" font-weight="600">Why Leave-One-Out Fails on Clones vs Harsanyi Ideals</text>
+  <rect x="28" y="84" width="520" height="368" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.2"/>
+  <text x="50" y="114" fill="#F8FAFC" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="15" font-weight="700">Net Value = Output Quality Minus Agent Cost (Higher Is Better)</text>
 
-  <rect x="44" y="106" width="404" height="82" rx="8" fill="#0F172A" stroke="#1E293B"/>
-  <text x="58" y="130" fill="#FCA5A5" class="mono" font-size="11.5" font-weight="700">Leave-One-Out Ablation Trap</text>
-  <text x="58" y="152" fill="#CBD5E1" class="sans" font-size="11">Removing only web_a OR web_clone loses ~0 value → LOO drops</text>
-  <text x="58" y="170" fill="#94A3B8" class="sans" font-size="11">BOTH retrievers simultaneously, collapsing pipeline quality!</text>
+  <line x1="74" y1="380.0" x2="524" y2="380.0" stroke="#1E293B" stroke-width="1"/>
+  <text x="66" y="384.0" text-anchor="end" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">0</text>
+  <line x1="74" y1="279.0" x2="524" y2="279.0" stroke="#1E293B" stroke-width="1"/>
+  <text x="66" y="283.0" text-anchor="end" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">50</text>
+  <line x1="74" y1="178.1" x2="524" y2="178.1" stroke="#1E293B" stroke-width="1"/>
+  <text x="66" y="182.1" text-anchor="end" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">100</text>
+  <line x1="74" y1="380" x2="524" y2="380" stroke="#334155" stroke-width="1.5"/>
+  <rect x="128.0" y="203.4" width="78" height="176.6" rx="6" fill="#10B981"/>
+  <text x="167.0" y="177.4" text-anchor="middle" fill="#10B981" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="700">87.5</text>
+  <text x="167.0" y="194.4" text-anchor="middle" fill="#6EE7B7" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">110.2 val - 22.7 cost</text>
+  <text x="167.0" y="402" text-anchor="middle" fill="#F8FAFC" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="13" font-weight="700">harsanyi</text>
+  <rect x="260.0" y="237.4" width="78" height="142.6" rx="6" fill="#64748B"/>
+  <text x="299.0" y="211.4" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="700">70.7</text>
+  <text x="299.0" y="228.4" text-anchor="middle" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">110.7 val - 40.0 cost</text>
+  <text x="299.0" y="402" text-anchor="middle" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="13" font-weight="600">Full 8-Step DAG</text>
+  <rect x="392.0" y="274.5" width="78" height="105.5" rx="6" fill="#EF4444"/>
+  <text x="431.0" y="248.5" text-anchor="middle" fill="#FCA5A5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="15" font-weight="700">52.2</text>
+  <text x="431.0" y="265.5" text-anchor="middle" fill="#FCA5A5" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">drops both clones (69.5)</text>
+  <text x="431.0" y="402" text-anchor="middle" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="13" font-weight="600">Leave-One-Out</text>
+  <rect x="572" y="84" width="520" height="368" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.2"/>
+  <text x="594" y="114" fill="#F8FAFC" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="15" font-weight="700">Why Leave-One-Out Breaks When Steps Overlap</text>
 
-  <rect x="44" y="204" width="404" height="82" rx="8" fill="#0F172A" stroke="#8B5CF6"/>
-  <text x="58" y="228" fill="#C4B5FD" class="mono" font-size="11.5" font-weight="700">harsanyi Order-Ideal Möbius Inversion</text>
-  <text x="58" y="250" fill="#CBD5E1" class="sans" font-size="11">Computes exact Harsanyi dividends Δ_v(C) over ancestor-closed</text>
-  <text x="58" y="268" fill="#6EE7B7" class="sans" font-size="11">ideals D(G): detects I(web_a, clone) &lt; 0 and keeps exactly one!</text>
-
-  <text x="44" y="324" fill="#E2E8F0" class="mono" font-size="11">✓ Efficiency: Σ φ_i = v(V) - v(∅)   ✓ Null-Player: φ(noop) = 0</text>
-  <text x="44" y="352" fill="#94A3B8" class="mono" font-size="11">✓ Reports normalized karma_shares for splitting a budget</text>
-
-  <!-- Right Card -->
-  <rect x="490" y="54" width="446" height="362" rx="12" fill="#111827" stroke="#1F2937"/>
-  <text x="510" y="80" fill="#E2E8F0" class="sans" font-size="12.5" font-weight="600">Mean Net Pipeline Welfare (200 8-Agent DAG Workloads)</text>
-  <line x1="530" y1="345" x2="910" y2="345" stroke="#334155" stroke-width="1.2"/>
-
-  <rect x="560" y="175.5" width="72" height="169.5" rx="4" fill="#8B5CF6"/>
-  <text x="596" y="153.5" text-anchor="middle" fill="#C4B5FD" class="mono" font-size="12" font-weight="700">+87.5</text>
-  <text x="596" y="167.5" text-anchor="middle" fill="#6EE7B7" class="mono" font-size="10">Cost 22.7</text>
-  <text x="596" y="366" text-anchor="middle" fill="#F8FAFC" class="sans" font-size="12" font-weight="700">harsanyi</text>
-
-  <rect x="686" y="208.1" width="72" height="136.9" rx="4" fill="#475569"/>
-  <text x="722" y="186.1" text-anchor="middle" fill="#CBD5E1" class="mono" font-size="12" font-weight="700">+70.7</text>
-  <text x="722" y="200.1" text-anchor="middle" fill="#94A3B8" class="mono" font-size="10">Cost 40.0</text>
-  <text x="722" y="366" text-anchor="middle" fill="#CBD5E1" class="sans" font-size="12">Full 8-DAG</text>
-
-  <rect x="812" y="243.7" width="72" height="101.3" rx="4" fill="#EF4444"/>
-  <text x="848" y="221.7" text-anchor="middle" fill="#FCA5A5" class="mono" font-size="12" font-weight="700">+52.2</text>
-  <text x="848" y="235.7" text-anchor="middle" fill="#FECACA" class="mono" font-size="10">Drops both!</text>
-  <text x="848" y="366" text-anchor="middle" fill="#CBD5E1" class="sans" font-size="12">Leave-1-Out</text>
-
-  <text x="514" y="396" fill="#94A3B8" class="sans" font-size="11">Gross value retained: 110.2 vs 110.7 Full DAG at -43.25% agent spend</text>
+  <rect x="594" y="138" width="476" height="116" rx="8" fill="#450A0A" fill-opacity="0.45" stroke="#EF4444" stroke-width="1"/>
+  <text x="608" y="160" fill="#FCA5A5" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="13" font-weight="700">The Duplicate-Step Trap (Naive Leave-One-Out)</text>
+  <text x="608" y="180" fill="#F8FAFC" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">Suppose web_search_a and web_search_clone return the same docs.</text>
+  <text x="608" y="198" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">If you drop only ONE, the other covers it, so loss looks ~ 0.</text>
+  <text x="608" y="216" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">Naive pruning sees both look useless and deletes BOTH!</text>
+  <text x="608" y="234" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">Pipeline quality crashes from 110.7 down to 69.5.</text>
+  <rect x="594" y="274" width="476" height="116" rx="8" fill="#064E3B" fill-opacity="0.45" stroke="#10B981" stroke-width="1"/>
+  <text x="608" y="296" fill="#6EE7B7" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="13" font-weight="700">How harsanyi Fixes It</text>
+  <text x="608" y="316" fill="#F8FAFC" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">Scores subsets of steps together along your workflow graph.</text>
+  <text x="608" y="334" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">Sees keeping ONE search step adds full value; the 2nd adds ~0.</text>
+  <text x="608" y="352" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">Deletes only the duplicate + no-op steps (cuts cost by 43.3%).</text>
+  <text x="608" y="370" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">Also matches scalepan exact Shapley within 2e-15 across 200 games.</text>
+  <text x="594" y="428" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif" font-size="12">Wide workflows (> max exact subsets) automatically switch to Monte Carlo fallback.</text>
 </svg>

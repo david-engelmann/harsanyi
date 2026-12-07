@@ -54,7 +54,7 @@ The overlap's -8 is shared by the planner and both retrievers. `retriever_b` end
 
 ## Check it yourself
 
-With the environment from the README's [Python build](../README.md#python-build-from-a-clone) active, this block prints each result above.
+With the environment from the README's [Python build](../README.md#install--docs) active, this block prints each result above.
 
 ```python
 import harsanyi

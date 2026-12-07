@@ -6,9 +6,9 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 documentation = "https://docs.rs/harsanyi"
-description = "Counterfactual DAG Shapley credit assignment, interaction indices, and deadweight agent pruning"
+description = "Measure which steps in a multi-agent workflow actually earn their cost and safely prune duplicates and deadweight"
 readme = "../../README.md"
-keywords = ["shapley", "game-theory", "dag", "attribution", "economics"]
+keywords = ["ai-agents", "multi-agent", "shapley", "dag-pruning", "attribution"]
 categories = ["algorithms", "mathematics", "science"]
 
 [dependencies]

@@ -5,12 +5,12 @@ build-backend = "maturin"
 [project]
 name = "harsanyi"
 version = "0.4.0"
-description = "Counterfactual DAG Shapley credit assignment, interaction indices, and deadweight agent pruning"
+description = "Measure which steps in a multi-agent workflow actually earn their cost and safely prune duplicates and deadweight"
 readme = "../../README.md"
 requires-python = ">=3.9"
 license = { file = "../../LICENSE" }
 authors = [{ name = "David Engelmann" }]
-keywords = ["shapley", "credit-assignment", "agent-economics", "cooperative-games", "dag"]
+keywords = ["ai-agents", "multi-agent", "shapley", "dag-pruning", "attribution"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",

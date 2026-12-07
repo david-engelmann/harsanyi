@@ -8,6 +8,7 @@ All notable changes to `harsanyi` are documented in this file.
 - `HarsanyiError::TooManyNodesForExact`: corrected the `Display` message from the stale 20-node constant to the enforced 63-node 64-bit mask cap.
 
 ### Changed
+- Launch-readiness packaging & polish: `crates/harsanyi/LICENSE` for clean `.crate` archives, Python package `__version__`, live CI badge in `README.md`, automated GitHub Release artifact upload in `release.yml`, `wasm32`-safe `usize::try_from` length decoding in `from_bytes`.
 - Upgraded `harsanyi-py` Python bindings from `pyo3 0.24` to `pyo3 0.30.1` (`abi3-py39`), added `docs/` API reference and index, refreshed `assets/demo.svg` via `docs/demo/capture.py`, switched README header to text-based `assets/banner.svg`, and cleaned former-name wording in the historical rename entry.
 
 

@@ -11,6 +11,8 @@ __all__ = [
     "PairwiseInteraction",
 ]
 
+__version__: str
+
 @final
 class AgentNode:
     def __new__(

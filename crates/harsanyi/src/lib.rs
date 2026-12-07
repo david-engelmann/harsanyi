@@ -852,7 +852,8 @@ impl AttributionEngine {
             return Err(HarsanyiError::CorruptedSnapshot("invalid magic header"));
         }
         cur += 4;
-        let count = read_u64(bytes, &mut cur)? as usize;
+        let count = usize::try_from(read_u64(bytes, &mut cur)?)
+            .map_err(|_| HarsanyiError::CorruptedSnapshot("node count overflow"))?;
         if count == 0 || count > 63 {
             return Err(HarsanyiError::CorruptedSnapshot("invalid node count"));
         }
@@ -860,7 +861,8 @@ impl AttributionEngine {
         for _ in 0..count {
             let id = read_str(bytes, &mut cur)?;
             let cost = read_f64(bytes, &mut cur)?;
-            let nd = read_u64(bytes, &mut cur)? as usize;
+            let nd = usize::try_from(read_u64(bytes, &mut cur)?)
+                .map_err(|_| HarsanyiError::CorruptedSnapshot("dependency count overflow"))?;
             if nd > 63 {
                 return Err(HarsanyiError::CorruptedSnapshot("invalid dependency count"));
             }

@@ -258,3 +258,8 @@ def test_too_many_nodes_reports_63_limit() -> None:
     nodes = [AgentNode(f"n_{i}", cost=0.1) for i in range(64)]
     with pytest.raises(ValueError, match="at most 63 nodes"):
         AttributionEngine(nodes)
+
+def test_version() -> None:
+    import harsanyi
+    assert isinstance(harsanyi.__version__, str)
+    assert harsanyi.__version__ == "0.4.0"

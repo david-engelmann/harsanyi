@@ -8,7 +8,7 @@ All notable changes to `harsanyi` are documented in this file.
 - `HarsanyiError::TooManyNodesForExact`: corrected the `Display` message from the stale 20-node constant to the enforced 63-node 64-bit mask cap.
 
 ### Changed
-- Upgraded `harsanyi-py` Python bindings from `pyo3 0.24` to `pyo3 0.30.1` (`abi3-py39`), added `docs/` API reference and index, and refreshed `assets/demo.svg` via `docs/demo/capture.py`.
+- Upgraded `harsanyi-py` Python bindings from `pyo3 0.24` to `pyo3 0.30.1` (`abi3-py39`), added `docs/` API reference and index, refreshed `assets/demo.svg` via `docs/demo/capture.py`, switched README header to text-based `assets/banner.svg`, and cleaned former-name wording in the historical rename entry.
 
 
 ## [0.4.0] - 2026-11-30
@@ -51,11 +51,11 @@ All notable changes to `harsanyi` are documented in this file.
   **11 Python**.
 
 ### Changed
-- Renamed from `myerson` to `harsanyi` (David's ruling, 2026-11-28):
+- Renamed to `harsanyi` (David's ruling, 2026-11-28):
   the old PyPI name was taken by an unrelated package. Full rename of
   the repo, crates (`harsanyi`, `harsanyi-py`), Python package and
   module (`harsanyi._harsanyi`), and the public error type
-  (`MyersonError` is now `HarsanyiError`). Scientific literature terms
+  (now `HarsanyiError`). Scientific literature terms
   (the Myerson value, Myerson-DAG attribution, Harsanyi dividends) are
   unchanged. Binary snapshot magic bytes are unchanged, so
   `from_bytes` snapshots remain compatible.

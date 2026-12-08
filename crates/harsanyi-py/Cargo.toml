@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Python bindings for harsanyi: find which steps in an agent pipeline actually matter"
+description = "Python bindings for harsanyi: attribute credit and prune deadweight steps in multi-agent DAGs using Shapley values"
 publish = false
 
 [lib]

@@ -7,6 +7,8 @@
 **Attribute credit and prune deadweight steps in multi-agent DAGs using Shapley values**
 
 [![CI](https://github.com/david-engelmann/harsanyi/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/harsanyi/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/harsanyi?style=flat-square&color=F59E0B)](https://crates.io/crates/harsanyi)
+[![docs.rs](https://img.shields.io/docsrs/harsanyi?style=flat-square)](https://docs.rs/harsanyi)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20(abi3)-3776AB?style=flat-square&logo=python&logoColor=white)](./crates/harsanyi-py/pyproject.toml)
 [![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-10B981?style=flat-square&logo=rust)](./crates/harsanyi/src/lib.rs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square)](./LICENSE)
@@ -93,12 +95,20 @@ print(rep.optimal_coalition, rep.marginal_deadweight_ids)
 
 **Rust** (`crates/harsanyi`):
 
+```sh
+cargo add harsanyi
+```
+
+Or in `Cargo.toml`:
+
 ```toml
 [dependencies]
-harsanyi = { git = "https://github.com/david-engelmann/harsanyi" }
+harsanyi = "0.4"
 ```
 
 **Python 3.9+** (`crates/harsanyi-py`):
+
+Prebuilt wheels for Linux (`x86_64`, `aarch64`), macOS (`x86_64`, `aarch64`), and Windows (`x64`) are attached to [GitHub Releases](https://github.com/david-engelmann/harsanyi/releases/latest). Or build from source:
 
 ```sh
 python3 -m venv .venv

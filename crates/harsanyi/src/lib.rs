@@ -4,6 +4,14 @@
 //! conjunctive permission games), exact Harsanyi dividend Möbius inversion on ancestor-closed
 //! coalitions, 2nd-order Shapley–Taylor synergy/redundancy matrices, and deadweight agent pruning.
 //!
+//! # Install
+//!
+//! ```sh
+//! cargo add harsanyi
+//! ```
+//!
+//! Python bindings are available via `pip install harsanyi` (`import harsanyi`).
+//!
 //! # Quickstart
 //!
 //! ```rust

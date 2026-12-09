@@ -44,6 +44,11 @@ If a workflow has two similar web retrievers (`web_a` and `web_clone`) plus usel
 
 ## 30-Second Quickstart
 
+```sh
+pip install harsanyi   # Python 3.9+ (prebuilt wheels)
+cargo add harsanyi   # Rust
+```
+
 **Rust:**
 
 ```sh

@@ -2,6 +2,13 @@
 
 This folder documents the `harsanyi` crate and its Python bindings. Every page names the function in [`crates/harsanyi/src/lib.rs`](../crates/harsanyi/src/lib.rs) that does the work, so you can read the code behind each statement.
 
+## Install
+
+```sh
+pip install harsanyi   # Python 3.9+ (prebuilt wheels)
+cargo add harsanyi   # Rust
+```
+
 | Page | What it covers |
 | :--- | :--- |
 | [api.md](./api.md) | Each public type and function, its inputs, its result fields and the errors it returns |

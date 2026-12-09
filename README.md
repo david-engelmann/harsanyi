@@ -1,6 +1,6 @@
 <div align="center">
 
-![harsanyi, pipeline credit attribution and pruning](./assets/banner.svg)
+![harsanyi, pipeline credit attribution and pruning](https://raw.githubusercontent.com/david-engelmann/harsanyi/main/assets/banner.svg)
 
 # harsanyi
 
@@ -10,9 +10,9 @@
 [![crates.io](https://img.shields.io/crates/v/harsanyi?style=flat-square&color=F59E0B)](https://crates.io/crates/harsanyi)
 [![docs.rs](https://img.shields.io/docsrs/harsanyi?style=flat-square)](https://docs.rs/harsanyi)
 [![PyPI](https://img.shields.io/pypi/v/harsanyi?style=flat-square&color=3776AB)](https://pypi.org/project/harsanyi/)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20(abi3)-3776AB?style=flat-square&logo=python&logoColor=white)](./crates/harsanyi-py/pyproject.toml)
-[![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-10B981?style=flat-square&logo=rust)](./crates/harsanyi/src/lib.rs)
-[![License: MIT](https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square)](./LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20(abi3)-3776AB?style=flat-square&logo=python&logoColor=white)](https://github.com/david-engelmann/harsanyi/blob/main/crates/harsanyi-py/pyproject.toml)
+[![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-10B981?style=flat-square&logo=rust)](https://github.com/david-engelmann/harsanyi/blob/main/crates/harsanyi/src/lib.rs)
+[![License: MIT](https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square)](https://github.com/david-engelmann/harsanyi/blob/main/LICENSE)
 
 [**The Problem**](#the-problem) · [**Did It Work?**](#did-it-actually-work) · [**Quickstart**](#30-second-quickstart) · [**Docs**](#install--docs)
 
@@ -30,7 +30,7 @@ If a workflow has two similar web retrievers (`web_a` and `web_clone`) plus usel
 
 **Yes: cuts 43.25% of agent spend while keeping 99.6% of workflow quality (and matches `scalepan` exact Shapley within `2e-15`).**
 
-![harsanyi pipeline cost and clone-safe pruning](./assets/money-shot.svg)
+![harsanyi pipeline cost and clone-safe pruning](https://raw.githubusercontent.com/david-engelmann/harsanyi/main/assets/money-shot.svg)
 
 | Pruning Method (200 eight-agent DAGs) | Gross Quality | Agent Cost | Net Welfare (Quality - Cost) |
 | :--- | :--- | :--- | :--- |
@@ -88,7 +88,7 @@ print(rep.optimal_coalition, rep.marginal_deadweight_ids)
 <details>
 <summary>Terminal session recording</summary>
 
-![harsanyi live terminal session](./assets/demo.svg)
+![harsanyi live terminal session](https://raw.githubusercontent.com/david-engelmann/harsanyi/main/assets/demo.svg)
 
 </details>
 
@@ -122,9 +122,9 @@ python3 -m venv .venv
 ```
 
 **Documentation:**
-- [How it works](./docs/how-it-works.md): How valid sub-pipelines, duplicate detection, and Owen sampling work
-- [API reference](./docs/api.md): AgentNode, AttributionEngine, and OwenSampler APIs
-- [Benchmark JSON](./benchmarks/results/latest.json): 200-workload 8-agent DAG + 30-agent Owen fallback data
+- [How it works](https://github.com/david-engelmann/harsanyi/blob/main/docs/how-it-works.md): How valid sub-pipelines, duplicate detection, and Owen sampling work
+- [API reference](https://github.com/david-engelmann/harsanyi/blob/main/docs/api.md): AgentNode, AttributionEngine, and OwenSampler APIs
+- [Benchmark JSON](https://github.com/david-engelmann/harsanyi/blob/main/benchmarks/results/latest.json): 200-workload 8-agent DAG + 30-agent Owen fallback data
 
 ## The Agent Economics Suite
 
@@ -145,4 +145,4 @@ python3 -m venv .venv
 
 ## License
 
-MIT. Copyright (c) 2026 David Engelmann. See [LICENSE](./LICENSE).
+MIT. Copyright (c) 2026 David Engelmann. See [LICENSE](https://github.com/david-engelmann/harsanyi/blob/main/LICENSE).

@@ -12,6 +12,14 @@ All notable changes to `harsanyi` are documented in this file.
 - Upgraded `harsanyi-py` Python bindings from `pyo3 0.24` to `pyo3 0.30.1` (`abi3-py39`), added `docs/` API reference and index, refreshed `assets/demo.svg` via `docs/demo/capture.py`, switched README header to text-based `assets/banner.svg`, and cleaned former-name wording in the historical rename entry.
 
 
+## [0.4.1] - 2026-12-08
+
+### Fixed
+- Switched relative `README.md` asset and documentation links to canonical GitHub URLs so images and links render on `crates.io` and PyPI.
+
+### Changed
+- Added `homepage` metadata to `crates/harsanyi/Cargo.toml` and updated `Cargo.lock` (`serde` / `serde_core` `1.0.230`).
+
 ## [0.4.0] - 2026-11-30
 
 ### Added

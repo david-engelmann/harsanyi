@@ -2,6 +2,12 @@
 
 All notable changes to `harsanyi` are documented in this file.
 
+## [0.4.3] - 2026-12-10
+
+### Changed
+- Updated `README.md` (`Did It Actually Work`) and `assets/money-shot.svg` with strong-baseline `scalepan` v0.5 margins, multi-seed spreads, and honest verdicts.
+- Removed the redundant `package.homepage` key from `crates/harsanyi/Cargo.toml` to eliminate the Cargo manifest warning.
+
 ## [Unreleased]
 
 ### Fixed
@@ -31,7 +37,7 @@ All notable changes to `harsanyi` are documented in this file.
 - Phase 2 upgrade (brief §5): `max_ideals` order-ideal count
   guard (`DEFAULT_MAX_IDEALS = 50_000`, `with_max_ideals`
   constructor, saturating `count_ideals_up_to`) replacing the
-  old 20-node enumeration gate — the binding resource is the
+  old 20-node enumeration gate - the binding resource is the
   ideal count, so a 30-node chain (31 ideals) now runs exactly
   while a 30-node antichain (2^30 ideals) refuses fast with the
   new `TooManyIdeals` error. Automatic fallback:
@@ -55,7 +61,7 @@ All notable changes to `harsanyi` are documented in this file.
   leg (60,000 oracle evaluations, mean CI half-width 0.127).
   Test counts: **16 Rust** (1 unit + 15 integration),
   **13 Python**.
-- Phase 1 correctness hardening (brief §5, gates G1–G4): brute-force
+- Phase 1 correctness hardening (brief §5, gates G1-G4): brute-force
   permutation Shapley oracle vs the exact solver on 1,000 random DAG
   games (agreement to 1e-9), Shapley axiom checks (efficiency,
   additivity, symmetry, dummy) on random and constructed games, Monte
@@ -77,6 +83,6 @@ All notable changes to `harsanyi` are documented in this file.
 ## [0.1.0] - 2026-11-27
 
 ### Added
-- Exact Myerson (1977) / Gilles–Owen–van den Brink conjunctive DAG Shapley solver (`AgentNode`, `CoalitionObservation`, `AttributionEngine`, `attribute_and_prune`) via Harsanyi dividend Möbius inversion over ancestor-closed order ideals $\mathcal{D}(G)$.
-- Exact 2nd-order Shapley–Taylor pairwise synergy & redundancy matrix (`PairwiseInteraction`), Core stability excess (`max_core_excess`), and net-welfare-optimal ancestor-closed sub-pipeline pruner.
+- Exact Myerson (1977) / Gilles-Owen-van den Brink conjunctive DAG Shapley solver (`AgentNode`, `CoalitionObservation`, `AttributionEngine`, `attribute_and_prune`) via Harsanyi dividend Möbius inversion over ancestor-closed order ideals $\mathcal{D}(G)$.
+- Exact 2nd-order Shapley-Taylor pairwise synergy & redundancy matrix (`PairwiseInteraction`), Core stability excess (`max_core_excess`), and net-welfare-optimal ancestor-closed sub-pipeline pruner.
 - Antithetic `SplitMix64` permutation Monte Carlo estimator (`estimate_shapley_mc`) with Welford standard errors + `pickle` snapshots.

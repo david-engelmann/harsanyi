@@ -262,4 +262,4 @@ def test_too_many_nodes_reports_63_limit() -> None:
 def test_version() -> None:
     import harsanyi
     assert isinstance(harsanyi.__version__, str)
-    assert harsanyi.__version__ == "0.4.2"
+    assert harsanyi.__version__ == "0.4.3"

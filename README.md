@@ -28,19 +28,23 @@ If a workflow has two similar web retrievers (`web_a` and `web_clone`) plus usel
 
 ## Did It Actually Work?
 
-**Yes: cuts 43.25% of agent spend while keeping 99.6% of workflow quality (and matches `scalepan` exact Shapley within `2e-15`).**
+**Verdict: Tie on execution net welfare vs prune-once-and-reuse (`87.67` vs `87.67`, `+0.00`, `00000`), and Loss when counting the `81`-subset per-workload profiling cost (`-40.30` amortized penalty, `-----`). Role: reference / teaching implementation of DAG Shapley attribution.**
 
-![harsanyi pipeline cost and clone-safe pruning](https://raw.githubusercontent.com/david-engelmann/harsanyi/main/assets/money-shot.svg)
+![harsanyi vs prune-once and exhaustive subset search](https://raw.githubusercontent.com/david-engelmann/harsanyi/main/assets/money-shot.svg)
 
-| Pruning Method (200 eight-agent DAGs) | Gross Quality | Agent Cost | Net Welfare (Quality - Cost) |
-| :--- | :--- | :--- | :--- |
-| **`harsanyi` (subset attribution)** | **110.16** | **22.70 (-43.3%)** | **87.46** |
-| Unpruned Full 8-Agent DAG | 110.65 | 40.00 | 70.65 |
-| Leave-One-Out Ablation | **69.45** *(drops both!)* | 17.20 | **52.25** |
+In the pre-registered [`scalepan` v0.5 audit](https://github.com/david-engelmann/scalepan/blob/main/docs/results.md) (5 seeds x 200 8-node DAG workloads, `81` feasible subsets per DAG):
 
-**When it helps vs. when it does not:**
-- **Confirmed in `scalepan` Q8:** Matches independent ground truth to `2e-15` across 200 test games while Leave-One-Out suffers MSE `6.62` on convex games.
-- **Scaling limit & fallback:** Exact subset enumeration grows exponentially on wide un-chained graphs. When subsets exceed `max_ideals`, `harsanyi` refuses silent blowups and switches to seeded Owen Monte Carlo sampling (tested cleanly on 30-agent wide DAGs).
+| Method (200 eight-agent DAGs, 5 seeds) | Execution Net Welfare | Subset Runs / Workload | Net w/ `0.5`/Run Profiling Cost | Verdict vs `harsanyi` |
+| :--- | :--- | :--- | :--- | :--- |
+| **Prune once on workload 0, then reuse** *(strongest)* | **87.67** | **81 once (`0.405`/avg)** | **87.47** | **Tie** (exec) / **Wins +40.30** (w/ cost) |
+| Exhaustive best subset (per workload) | 87.67 | 81 / workload | 47.17 | Same exact execution optimum |
+| **`harsanyi` (per-workload Shapley + prune)** | **87.67** | **81 / workload** | **47.17** (`-40.30`, `-----`) | **Tie** (exec) / **Loss** (profiling cost) |
+| Unpruned Full 8-Agent DAG | 70.85 | 1 / workload | 70.35 | Worse (`-16.82` exec) |
+| Leave-One-Out Ablation | 52.30 | 9 / workload | 47.80 | Drops both clones |
+
+**Scenario assumptions & honest takeaways:**
+- **When the topology repeats:** Because the optimal subgraph (`planner`, `web_a`, `code_search`, `synthesizer`, `critic`) stays identical across workloads, profiling once (`prune_once_reuse`) captures the full `87.67` welfare without paying `81` subset evaluations 200 times (`+0.0000`, `00000`).
+- **When to use it:** `harsanyi` gives exact Shapley credit decomposition (agreeing with `scalepan` within `2e-15` in Q8) and Owen sampling when you specifically need per-agent fairness/credit attribution or diagnostic duplicate detection, not just one-time dead-node pruning.
 
 ## 30-Second Quickstart
 

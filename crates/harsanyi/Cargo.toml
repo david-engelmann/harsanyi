@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+homepage.workspace = true
 documentation = "https://docs.rs/harsanyi"
 description = "Attribute credit and prune deadweight steps in multi-agent DAGs using Shapley values"
 readme = "../../README.md"
